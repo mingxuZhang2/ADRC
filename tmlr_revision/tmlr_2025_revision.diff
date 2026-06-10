@@ -1,0 +1,886 @@
+diff --git a/icml2025/example_paper.bib b/icml2025/example_paper.bib
+index 2e17a6f..a038d39 100644
+--- a/icml2025/example_paper.bib
++++ b/icml2025/example_paper.bib
+@@ -2226,4 +2226,32 @@ eprint = {2204.08957},
+   number={167},
+   pages={1--51},
+   year={2018}
+-}
+\ No newline at end of file
++}
++@article{zhao2014adrc_delay,
++  title={Modified active disturbance rejection control for time-delay systems},
++  author={Zhao, Shen and Gao, Zhiqiang},
++  journal={ISA Transactions},
++  volume={53},
++  number={4},
++  pages={882--888},
++  year={2014},
++  publisher={Elsevier}
++}
++
++@misc{scholl2022spi,
++  title={Safe Policy Improvement Approaches and their Limitations},
++  author={Philipp Scholl and Felix Dietrich and Clemens Otte and Steffen Udluft},
++  year={2022},
++  eprint={2208.00724},
++  archivePrefix={arXiv},
++  primaryClass={cs.LG}
++}
++
++@inproceedings{laroche2019spibb,
++  title={Safe policy improvement with baseline bootstrapping},
++  author={Laroche, Romain and Trichelair, Paul and Tachet des Combes, R{\'e}mi},
++  booktitle={International Conference on Machine Learning},
++  pages={3652--3661},
++  year={2019},
++  organization={PMLR}
++}
+diff --git a/icml2025/tmlr_2025.tex b/icml2025/tmlr_2025.tex
+index a120141..2761dc5 100644
+--- a/icml2025/tmlr_2025.tex
++++ b/icml2025/tmlr_2025.tex
+@@ -16,6 +16,7 @@
+ \usepackage{subcaption}
+ \usepackage{booktabs} % for professional tables
+ \usepackage{multirow}
++\usepackage{titletoc} % partial table of contents for the appendix
+ \usepackage{hyperref}
+ \usepackage{url}
+ 
+@@ -82,7 +83,7 @@
+ \begin{abstract}
+ % Safe reinforcement learning (Safe RL) aims to maximize rewards while satisfying cost constraints. Lagrangian-based methods are widely used to address safety concerns, but existing approaches, including PID and classical Lagrangian methods, often suffer from oscillations due to
+ % parameter sensitivity and inherent phase lag, leading to frequent safety violations during training. Active Disturbance Rejection Control (ADRC), with its adaptive and robust control capabilities, provides a compelling alternative by effectively managing parameter uncertainties and dynamic system behaviors. Leveraging these advantages, in this paper, we introduce ADRC Lagrangian methods that reduce oscillations and enhance parameters robustness, positioning classical and PID Lagrangian methods as special cases within our framework. Experiments demonstrate that our method reduces safety violations by up to 74\%, constraint violation magnitudes by 89\%, and average costs by 67\%, establishing its effectiveness for Safe RL in complex environments.
+-Safe reinforcement learning (Safe RL) seeks to maximize rewards while satisfying safety constraints, typically addressed through Lagrangian-based methods. However, existing approaches, including PID and classical Lagrangian methods, suffer from oscillations and frequent safety violations due to parameter sensitivity and inherent phase lag. To address these limitations, we propose ADRC-Lagrangian methods that leverage Active Disturbance Rejection Control (ADRC) for enhanced robustness and reduced oscillations. Our unified framework encompasses classical and PID Lagrangian methods as special cases while significantly improving safety performance. Extensive experiments demonstrate that our approach reduces safety violations by up to 74\%, constraint violation magnitudes by 89\%, and average costs by 67\%, establishing superior effectiveness for Safe RL in complex environments.
++Safe reinforcement learning (Safe RL) seeks to maximize rewards while satisfying safety constraints, typically addressed through Lagrangian-based methods. However, existing approaches, including PID and classical Lagrangian methods, suffer from oscillations and frequent safety violations due to parameter sensitivity and inherent phase lag. To address these limitations, we propose ADRC-Lagrangian methods that leverage Active Disturbance Rejection Control (ADRC) for enhanced robustness and reduced oscillations. Our unified framework encompasses classical and PID Lagrangian methods as special cases while significantly improving safety performance. Extensive experiments demonstrate that our approach reduces violation rates by nearly 50\%, constraint violation magnitudes by up to 86\%, and average costs by up to 52\% relative to Lagrangian baselines, and eliminates violations entirely on several tasks, establishing superior effectiveness for Safe RL in complex environments.
+ \end{abstract}
+ 
+ 
+@@ -102,11 +103,11 @@ To address this challenge, Safe RL \citep{garcia2015comprehensive} has emerged a
+ 
+ %In this paper, we introduced ADRC Lagrangian methods to enhance the robustness and stability of safe reinforcement learning. By leveraging Active Disturbance Rejection Control (ADRC), the Lagrange multiplier update process is dynamically adapted to system disturbances. Additionally, we designed a transient process to guide constraint satisfaction and employed a reduced-order observer for real-time disturbance estimation and compensation. Importantly, to address the sensitivity of parameter tuning across diverse environments, we derived a theoretical lower bound for the control gains. This lower bound guarantees system stability and constraint satisfaction as long as the gain exceeds it, thereby alleviating the need for delicate manual tuning. Furthermore, we theoretically show that both PID-based and classical Lagrangian methods are special cases of our framework. More importantly, through frequency-domain analysis, we prove that our ADRC Lagrangian method exhibits significantly lower phase lag, enabling faster and more stable constraint satisfaction during training. Experimental results show that our approach reduces violation rates by up to 74\%, decreases constraint violation magnitudes by up to 89\%, and lowers average costs by up to 67\% during training.
+ 
+-Classical Lagrangian updates can be interpreted as pure integral controllers on the constraint violation signal. While simple, this mechanism reacts slowly to the rapid distributional shifts caused by policy updates and the stochasticity of cost estimates, leading to lag, overshoot, and persistent oscillations in safety performance. Attempts to mitigate these issues with PID-based extensions \citep{pidlagrange} reduce oscillations by adding proportional and derivative terms, but their behavior remains fragile: performance is highly sensitive to the chosen gains and rarely transfers robustly across tasks \citep{pidcontrolbook1,PIDcontrolbook2}. These limitations point to a deeper challenge—existing methods lack a way to explicitly counteract the drifting disturbances that underlie oscillatory training.
++Classical Lagrangian updates can be interpreted as pure integral controllers on the constraint violation signal. While simple, this mechanism reacts slowly to the rapid distributional shifts caused by policy updates and the stochasticity of cost estimates, leading to lag, overshoot, and persistent oscillations in safety performance. Attempts to mitigate these issues with PID-based extensions \citep{pidlagrange} reduce oscillations by adding proportional and derivative terms, but their behavior remains fragile: performance is highly sensitive to the chosen gains and rarely transfers robustly across tasks \citep{pidcontrolbook1,PIDcontrolbook2}. These limitations point to a deeper challenge: existing methods lack a way to explicitly counteract the drifting disturbances that underlie oscillatory training.
+ 
+-To overcome this challenge, we turn to the broader toolbox of \emph{adaptive control}, whose central goal is to maintain stability and performance under unknown and time-varying dynamics. Among the many adaptive strategies, Active Disturbance Rejection Control (ADRC) \citep{han1998adrc,PID_ADRC} is particularly well suited to the Safe RL setting. Unlike classical adaptive methods that often require a parametric model or extensive gain tuning, ADRC treats all uncertainty—including model error, noise, and nonstationarity—as a lumped disturbance, and employs a lightweight observer to estimate and cancel it online. This observer-based design makes ADRC both model-free and robust to changing dynamics, while its reliance only on observable signals (such as cost returns) makes it a natural match for reinforcement learning. In contrast, alternatives such as MRAC or Lyapunov-based adaptive schemes typically assume access to richer state information or stronger structural knowledge, which is impractical in high-dimensional RL environments.
++To overcome this challenge, we turn to the broader toolbox of \emph{adaptive control}, whose central goal is to maintain stability and performance under unknown and time-varying dynamics. Among the many adaptive strategies, Active Disturbance Rejection Control (ADRC) \citep{han1998adrc,PID_ADRC} is particularly well suited to the Safe RL setting. Unlike classical adaptive methods that often require a parametric model or extensive gain tuning, ADRC treats all uncertainty, including model error, noise, and nonstationarity, as a lumped disturbance, and employs a lightweight observer to estimate and cancel it online. This observer-based design makes ADRC both model-free and robust to changing dynamics, while its reliance only on observable signals (such as cost returns) makes it a natural match for reinforcement learning. In contrast, alternatives such as MRAC \citep{nguyen2018model,mrac_PID} or Lyapunov-based adaptive schemes \citep{parks1966liapunov} typically assume access to richer state information or stronger structural knowledge, which is impractical in high-dimensional RL environments.
+ 
+-Building on this idea, we introduce ADRC Lagrangian methods, which augment the classical dual update with an observer that estimates and cancels the disturbance acting on the constraint return. By combining this observer with a smooth reference trajectory for the cost threshold, our update suppresses transient overshoot while directly compensating for nonstationarity and noise. The resulting method is simple to implement, model-free, and optimizer-agnostic, yet it fundamentally changes the dynamics of constraint regulation: we derive a theoretical lower bound on the observer gain that provides safe defaults across diverse environments, we show that classical and PID Lagrangian updates emerge as strict special cases of our formulation, and we establish through frequency-domain analysis that our approach achieves smaller disturbance-estimation error and reduced phase lag. Empirically, these properties translate into substantial improvements in safety throughout training: on OmniSafe benchmarks our method reduces violation rates by up to 74\%, lowers violation magnitudes by 89\%, and decreases average costs by 67\%, all while maintaining competitive reward performance. These results demonstrate that bringing the ADRC perspective into Safe RL yields both principled theoretical guarantees and significant empirical gains.
++Building on this idea, we introduce ADRC Lagrangian methods, which augment the classical dual update with an observer that estimates and cancels the disturbance acting on the constraint return. By combining this observer with a smooth reference trajectory for the cost threshold, our update suppresses transient overshoot while directly compensating for nonstationarity and noise. The resulting method is simple to implement, model-free, and optimizer-agnostic, yet it fundamentally changes the dynamics of constraint regulation: we derive a theoretical lower bound on the observer gain that provides safe defaults across diverse environments, we show that classical and PID Lagrangian updates emerge as strict special cases of our formulation, and we establish through frequency-domain analysis that our approach achieves smaller disturbance-estimation error and reduced phase lag. Empirically, these properties translate into substantial improvements in safety throughout training: on OmniSafe benchmarks our method reduces violation rates by nearly 50\% ($80.94\% \to 40.62\%$), lowers violation magnitudes by up to 86\% ($20.68 \to 2.85$), and decreases average costs by up to 52\% ($43.43 \to 20.65$), all attained by TD3-ADRC against TD3-Lag on CarPush in Table~\ref{table:carpush_racecargoal}, and eliminates violations entirely on several Ant tasks (Appendix~\ref{sec:all_exp}), while maintaining competitive reward performance. These results demonstrate that bringing the ADRC perspective into Safe RL yields both principled theoretical guarantees and significant empirical gains.
+ 
+ In conclusion, our main contributions are:
+ \begin{itemize}
+@@ -119,12 +120,12 @@ In conclusion, our main contributions are:
+ 
+ 
+ \paragraph{Safe RL}
+-Safe reinforcement learning (RL) aims to find optimal policies that maximize rewards while satisfying safety constraints \citep{garcia2015comprehensive,cpo,wachi2020safe,pcpo}. Common approaches include safe exploration techniques to ensure safety during training \citep{sui2015safe,wang2023enforcing} and the primal-dual framework, which employs Lagrangian multipliers to address constrained optimization \citep{ray2019benchmarking,ding2020natural,chow2018lyapunov,chow2019lyapunovbasedsafepolicyoptimization}. Recent advances have improved the tuning of these multipliers through gradient-based methods \citep{DDPG,rcpo,zhang2020first}, PID-based updates \citep{pidlagrange}, adaptive primal-dual methods \citep{chen2024adaptiveprimaldualmethodsafe}, and variational inference approaches \citep{liu2022constrained,huang2022constrained}, enhancing algorithm stability and performance \citep{yao2024constraint}. On-policy algorithms can be broadly categorized into Lagrangian methods, such as PDO \citep{chow2018lyapunov}, and convex optimization methods like CPO \citep{cpo} and CVPO \citep{liu2022constrained}. Recent developments, including APPO \citep{dai2023augmented} and CUP \citep{cup}, specifically address oscillatory behaviors and improve constraint feasibility. Furthermore, accurate estimation of objective and constraint functions is crucial, as it significantly influences the efficiency and reliability of policy updates \citep{altman2021constrained}. Additionally, methods targeting training stability, such as policy inertia learning \citep{chen2021addressing} and soft-switching gradient manipulation \citep{gu2024balance}, have effectively reduced oscillations, highlighting their importance for Safe RL.
++Safe reinforcement learning (RL) aims to find optimal policies that maximize rewards while satisfying safety constraints \citep{garcia2015comprehensive,cpo,wachi2020safe,pcpo}. Common approaches include safe exploration techniques to ensure safety during training \citep{sui2015safe,wang2023enforcing} and the primal-dual framework, which employs Lagrangian multipliers to address constrained optimization \citep{ray2019benchmarking,ding2020natural,chow2018lyapunov,chow2019lyapunovbasedsafepolicyoptimization}. Recent advances have improved the tuning of these multipliers through gradient-based methods \citep{DDPG,rcpo,zhang2020first}, PID-based updates \citep{pidlagrange}, adaptive primal-dual methods \citep{chen2024adaptiveprimaldualmethodsafe}, and variational inference approaches \citep{liu2022constrained,huang2022constrained}, enhancing algorithm stability and performance \citep{yao2024constraint}. On-policy algorithms can be broadly categorized into Lagrangian methods, such as PDO \citep{chow2018lyapunov}, and convex optimization methods like CPO \citep{cpo} and CVPO \citep{liu2022constrained}. Recent developments, including APPO \citep{dai2023augmented} and CUP \citep{cup}, specifically address oscillatory behaviors and improve constraint feasibility. Furthermore, accurate estimation of objective and constraint functions is crucial, as it significantly influences the efficiency and reliability of policy updates \citep{altman2021constrained}. Additionally, methods targeting training stability, such as policy inertia learning \citep{chen2021addressing} and soft-switching gradient manipulation \citep{gu2024balance}, have effectively reduced oscillations, highlighting their importance for Safe RL. Complementary to the online CMDP setting considered here, Safe Policy Improvement approaches \citep{laroche2019spibb,scholl2022spi} learn from offline data with guarantees of not underperforming a behavior baseline, without requiring a CMDP formulation.
+ 
+ 
+ 
+ \paragraph{Control Theory} 
+-Control theory includes traditional controllers such as Proportional-Integral-Derivative (PID) controllers \citep{aastrom2006pid,ang2005pid}, which, despite their widespread use, are sensitive to parameter variations and external disturbances \citep{pidcontrolbook1,PIDcontrolbook2}. To overcome these limitations, Model Reference Adaptive Control (MRAC), which is a milestone of adaptive control, has been developed, enabling dynamic parameter adjustment to maintain performance under system uncertainties \citep{nguyen2018model,parks1966liapunov}. By incorporating the MIT rule \citep{MITrule}, MRAC-PID controllers leverage backpropagation-inspired methods \citep{bp} to adapt PID parameters in real time, addressing control gain sensitivity \citep{mrac_PID,kungwalrut2011design}. Furthermore, \citet{zhang2019theory} it has been demonstrated that PID parameters could be selected within a specific manifold to ensure global system stabilization with exponential error convergence. In parallel, Active Disturbance Rejection Control (ADRC) has emerged as a robust alternative for managing uncertainties and disturbances. First introduced by \citet{han1998adrc}, ADRC has been further developed to enhance its applicability and theoretical underpinnings \citep{han2009pid}. Recent advancements include applications in nonlinear systems \citep{guo2017active} and rigorous stability analysis using Lyapunov functions \citep{Zhong_2020}, solidifying ADRC as an effective and versatile control strategy.
++Control theory includes traditional controllers such as Proportional-Integral-Derivative (PID) controllers \citep{aastrom2006pid,ang2005pid}, which, despite their widespread use, are sensitive to parameter variations and external disturbances \citep{pidcontrolbook1,PIDcontrolbook2}. To overcome these limitations, Model Reference Adaptive Control (MRAC), which is a milestone of adaptive control, has been developed, enabling dynamic parameter adjustment to maintain performance under system uncertainties \citep{nguyen2018model,parks1966liapunov}. By incorporating the MIT rule \citep{MITrule}, MRAC-PID controllers leverage backpropagation-inspired methods \citep{bp} to adapt PID parameters in real time, addressing control gain sensitivity \citep{mrac_PID,kungwalrut2011design}. Furthermore, \citet{zhang2019theory} demonstrated that PID parameters could be selected within a specific manifold to ensure global system stabilization with exponential error convergence. In parallel, Active Disturbance Rejection Control (ADRC) has emerged as a robust alternative for managing uncertainties and disturbances. First introduced by \citet{han1998adrc}, ADRC has been further developed to enhance its applicability and theoretical underpinnings \citep{han2009pid}. Recent advancements include applications in nonlinear systems \citep{guo2017active} and rigorous stability analysis using Lyapunov functions \citep{Zhong_2020}, solidifying ADRC as an effective and versatile control strategy.
+ 
+ \section{Preliminaries}
+ \label{sec:preliminaries}
+@@ -135,7 +136,7 @@ J(\pi_{\theta}) = \mathbb{E}_{s \sim \mu}\left[\sum_{t=0}^{\infty}\gamma^t r_{t+
+ \end{equation}
+ Safe RL is typically formulated as a constrained MDP (CMDP) \citep{cmdp}, which extends MDPs with constraints defined by cost functions $c_i : \mathcal{S} \times \mathcal{A} \rightarrow \mathbb{R}$ and thresholds $d_i$. The cost return under policy $\pi_{\theta}$ is:
+ \begin{equation}
+-J_{c_i}(\pi_{\theta}) = \mathbb{E}{\pi_{\theta}}\left[\sum_{t=0}^{\infty} \gamma^t c_i(s_t,a_t)\right].
++J_{c_i}(\pi_{\theta}) = \mathbb{E}_{\pi_{\theta}}\left[\sum_{t=0}^{\infty} \gamma^t c_i(s_t,a_t)\right].
+ \end{equation}
+ Safe RL aims to find an optimal policy:
+ \begin{equation}
+@@ -148,13 +149,13 @@ In constrained optimization problems such as those in Safe RL, the goal is to ma
+ \begin{equation}
+ \mathcal{L}(\theta, \lambda) = J(\pi_{\theta}) - \lambda (J_c(\pi_{\theta}) - d),
+ \end{equation}
+-The optimal solution aims to maximize the Lagrangian with respect to $\theta$ while minimizing it with respect to the multiplier $\lambda$. To achieve this, we apply a gradient-based approach to update $\lambda$ iteratively. Specifically, we define the constraint violation as $g(\pi_{\theta}) := J_c(\pi_{\theta}) - d$. Denote $\alpha > 0$ as the learning rate controlling the update step size; we perform gradient ascent on $\lambda$ with respect to $\mathcal{L}$:
++The optimal solution aims to maximize the Lagrangian with respect to $\theta$ while minimizing it with respect to the multiplier $\lambda$. To achieve this, we apply a gradient-based approach to update $\lambda$ iteratively. Specifically, we define the constraint violation as $g(\pi_{\theta}) := J_c(\pi_{\theta}) - d$. Denote $\alpha > 0$ as the learning rate controlling the update step size; we perform gradient descent on $\lambda$ to minimize $\mathcal{L}$:
+ \begin{equation}
+ \dot{\lambda} = \alpha g(\pi_{\theta}),
+ \end{equation}
+-Thus, optimizing $\lambda$ reduces to a standard gradient ascent problem:
++since $\frac{\partial \mathcal{L}}{\partial \lambda} = -g(\pi_\theta)$, this is equivalently:
+ \begin{equation}
+-\dot{\lambda} = \alpha \frac{\partial \mathcal{L}(\theta, \lambda)}{\partial \lambda} = \alpha g(\pi_{\theta}),
++\dot{\lambda} = -\alpha \frac{\partial \mathcal{L}(\theta, \lambda)}{\partial \lambda} = \alpha g(\pi_{\theta}),
+ \end{equation}
+ Discretizing over time, the Lagrangian multiplier is updated iteratively by:
+ \begin{equation}
+@@ -175,7 +176,7 @@ Similarly, integrating this equation over time, the resulting PID update law for
+ \label{eq:PID_law}
+ \lambda_t = \left( K_p g(\pi_{\theta_t}) + K_i \int_0^t g(\pi_{\theta_\tau}) d\tau + K_d \dot{g}(\pi_{\theta_t}) \right)_+,
+ \end{equation}
+-where $K_p$, $K_i$, $K_d$ are proportional, integral, and derivative gains that need to be tuned carefully.
++where $K_p$, $K_i$, $K_d$ are proportional, integral, and derivative gains that need to be tuned carefully, with $(K_i, K_p, K_d) = (\alpha, \beta, \gamma)$ under this integration, and $(\cdot)_+ = \max(0,\cdot)$ keeps the multiplier nonnegative.
+ 
+ \paragraph{Active Disturbance Rejection Control}
+ \label{sec:preliminary_adrc}
+@@ -194,24 +195,28 @@ Compared with PID controller, Active Disturbance Rejection Control (ADRC) \citep
+ \section{Method}
+ 
+ \subsection{Closed-loop System Representation of Safe RL}
+-Lagrangian-based Safe RL can be viewed as a feedback system: the policy affects the cumulative cost, which drives the Lagrange multiplier that in turn influences the policy update. We capture this interaction in a simple closed-loop form,
++Lagrangian-based Safe RL can be viewed as a feedback system: the policy affects the cumulative cost, which drives the Lagrange multiplier that in turn influences the policy update. We capture this interaction with a simple continuous-time closed-loop abstraction,
+ \begin{equation}
+ \label{safeRL_as_closed_loop_system}
+ \begin{cases}
+ x_1 = J_c, \\
+ \dot{x}_1 = x_2, \\
+-\dot{x}_2 = f(x_1, x_2, t) + u(t), \\
+-u(t) = \lambda_t,
++\dot{x}_2 = f(x_1, x_2, t) - \lambda_t,
+ \end{cases}
+ \end{equation}
+-where $x_1$ is the cumulative cost, $x_2$ its derivative, $f(\cdot)$ aggregates all unknown and time-varying effects, and $u(t)$ is the control input given by the multiplier $\lambda_t$. This formulation highlights the root cause of oscillations in existing methods: the dynamics drift as the policy changes, while the multiplier behaves like an integral controller that lags behind disturbances. 
++where $x_1$ is the cumulative cost, $x_2$ its derivative, $f(\cdot)$ aggregates all unknown and time-varying effects, and $\lambda_t$ is the Lagrange multiplier. In the discrete training loop, $x_1$ corresponds to the episodic cost estimate at each policy iteration and $x_2$ to its finite difference across iterations (cf.\ Algorithm~\ref{alg:ADRC_Multipliers}). The negative sign reflects the fact that a larger multiplier penalizes cost more heavily in the primal objective, acting as negative feedback on the cost dynamics. This formulation highlights the root cause of oscillations in existing methods: the dynamics drift as the policy changes, while the multiplier behaves like an integral controller that lags behind disturbances.
+ 
+-Our goal is to replace this fragile mechanism with an observer-augmented update inspired by ADRC. By explicitly estimating the total disturbance from cost signals and compensating it in real time, while guiding constraint satisfaction through a smooth reference trajectory, our method achieves faster and more stable regulation than classical or PID-based approaches. The designs of the observer and reference signal are presented next.
++\paragraph{Status of this formulation.}
++Eqn.~\ref{safeRL_as_closed_loop_system} is a modeling abstraction, a control-theoretic lens on the primal--dual interaction, rather than a rigorous derivation from the underlying policy-optimization dynamics. In actual training, the multiplier does not actuate the cost directly: $\lambda_t$ reweights the primal objective, the policy is updated by discrete stochastic gradient steps on this objective, and the updated policy induces a new trajectory distribution whose expected cumulative cost changes. Eqn.~\ref{safeRL_as_closed_loop_system} compresses this indirect, discrete, and stochastic chain into a single additive channel, and lumps everything it omits (the unknown sensitivity of the cost to the multiplier, optimizer dynamics, sampling noise, and policy-induced nonstationarity) into the total disturbance $f(x_1,x_2,t)$. In this sense, $f$ is \emph{defined} as the residual that closes the equation; the substantive assumption of our analysis is therefore not Eqn.~\ref{safeRL_as_closed_loop_system} itself, but the disturbance class of Eqn.~\ref{eq:non_linear_function_class} in Sec.~\ref{sec:lower_bound}, which restricts how fast $f$ may vary.
++
++We adopt this abstraction for two reasons. First, it makes explicit the lens under which existing dual updates are already understood: as shown in Sec.~\ref{sec:preliminary_lag}, the classical Lagrangian update is integral feedback on the violation signal, and PID Lagrangian methods \citep{pidlagrange} augment it with proportional and derivative terms; both implicitly treat the multiplier as a feedback signal acting on the cost. Second, and central to our design, the mismatch between Eqn.~\ref{safeRL_as_closed_loop_system} and the true training dynamics is precisely what ADRC is built to tolerate: any deviation of the actual cost response from the nominal additive channel is absorbed into $f$ and estimated online by the observer (Sec.~\ref{sec:ESO}), rather than assumed away. Accordingly, our theoretical results should be read at the appropriate scope: Proposition~\ref{prop:pid_special_case} is an algebraic statement about the update laws themselves and does not rely on Eqn.~\ref{safeRL_as_closed_loop_system}, whereas Theorem~\ref{theorem:3} characterizes these surrogate dynamics and provides qualitative guidance whose predictions (lower estimation error, smaller phase lag, fewer oscillations) are validated empirically in Sec.~\ref{sec:experiments}.
++
++Our goal is to replace this lagging integral mechanism with an observer-augmented update inspired by ADRC. By explicitly estimating the total disturbance from cost signals and compensating it in real time, while guiding constraint satisfaction through a smooth reference trajectory, our method achieves faster and more stable regulation than classical or PID-based approaches. The designs of the observer and reference signal are presented next.
+ 
+ \subsection{Arranging a Transient Process}
+ \label{sec:transient_process}
+ 
+-In Safe RL, the dual update implicitly drives the cumulative cost $x_1$ toward the safety threshold d. To formalize this objective, we introduce a reference signal $y^*(t)$, which represents the target trajectory that $x_1$ should ideally follow. Since the ultimate goal is constraint satisfaction, the natural choice of reference is a constant at the threshold:
++In Safe RL, the dual update implicitly drives the cumulative cost $x_1$ toward the safety threshold $d$. To formalize this objective, we introduce a reference signal $y^*(t)$, which represents the target trajectory that $x_1$ should ideally follow. Since the ultimate goal is constraint satisfaction, the natural choice of reference is a constant at the threshold:
+ \begin{equation}
+ \label{eq:reference_signal}
+ y^*(t) = d.
+@@ -238,37 +243,47 @@ A detailed derivation is provided in Appendix~\ref{sec:solve_ODE}.
+ \subsection{Extended State Observation for Multiplier Updates}
+ \label{sec:ESO}
+ 
+-Training in Safe RL is inherently noisy and nonstationary: the measured cost fluctuates due to stochastic transitions, estimation error, and abrupt policy changes. If the multiplier reacts to these raw signals directly, it amplifies noise and tends to oscillate. What is missing is an online estimate of the \emph{unmodeled dynamics}—the effective disturbance $f(x_1,x_2,t)$ in Eqn.~\ref{safeRL_as_closed_loop_system}—so that the update can distinguish genuine constraint trends from transient fluctuations.
++Training in Safe RL is inherently noisy and nonstationary: the measured cost fluctuates due to stochastic transitions, estimation error, and abrupt policy changes. If the multiplier reacts to these raw signals directly, it amplifies noise and tends to oscillate. What is missing is an online estimate of the \emph{unmodeled dynamics}, the effective disturbance $f(x_1,x_2,t)$ in Eqn.~\ref{safeRL_as_closed_loop_system}, so that the update can distinguish genuine constraint trends from transient fluctuations.
+ 
+-To this end, we borrow the idea of an \emph{extended state observer} (ESO) from adaptive control, but use it in the simplest reduced-order form~\cite{PID_ADRC} suitable for RL. The ESO maintains an auxiliary state $\xi$ that is updated alongside observed costs:
++To this end, we borrow the idea of an \emph{extended state observer} (ESO) from adaptive control, but use it in the simplest reduced-order form~\citep{PID_ADRC} suitable for RL. The ESO maintains an auxiliary state $\xi$ that is updated alongside observed costs:
+ \begin{equation}
+ \label{eq:ESO_Form}
+ \begin{cases}
+-\dot{\xi} = -\omega_o \xi - \omega_o^2 x_2 - \omega_o u, \\
++\dot{\xi} = -\omega_o \xi - \omega_o^2 x_2 + \omega_o \lambda, \\
+ \hat{f} = \xi + \omega_o x_2,
+ \end{cases}
+ \end{equation}
+-where $\hat f$ serves as a running estimate of the disturbance and $\omega_o>0$ is a gain controlling how aggressively it adapts. Intuitively, $\hat f$ behaves like a bias-correction term that smooths the effect of noise and policy shifts before they reach the multiplier.
++where $\hat f$ serves as a running estimate of the disturbance and $\omega_o>0$ is the observer gain, controlling how aggressively the estimate adapts. The $+\omega_o\lambda$ term accounts for the negative-feedback channel in Eqn.~\ref{safeRL_as_closed_loop_system}. Intuitively, $\hat f$ behaves like a bias-correction term that smooths the effect of noise and policy shifts before they reach the multiplier.
+ 
+-With this estimate, the control input $u(t)$ (i.e., the multiplier update) is designed to track the transient reference $r(t)$ using proportional, derivative, and disturbance feedback:
++With this estimate, the multiplier update is designed to track the transient reference $r(t)$ using proportional, derivative, and disturbance feedback:
+ \begin{equation}
+ \label{eq:u_in_ESO}
+-u(t) = k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}.
++\lambda_t = k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}.
+ \end{equation}
+-Substituting~\eqref{eq:ESO_Form} into~\eqref{eq:u_in_ESO}, and identifying $u(t)$ with $\lambda_t$, we obtain the ADRC-based update law:
++Substituting~\eqref{eq:ESO_Form} into~\eqref{eq:u_in_ESO}, we obtain the ADRC-based update law:
+ \begin{equation}
+ \label{eq:ADRC_Lag_Law}
+ \begin{aligned}
+-\lambda_t = (k_{ap} + \omega_o k_{ad})(x_1 - r) + (k_{ad} + \omega_o)(x_2 - \dot{r}) &
+-\\+ \omega_o k_{ap} \int_0^t (x_1(\tau) - r(\tau)) d\tau - \ddot{r}.
++\lambda_t = \Big( (k_{ap} + \omega_o k_{ad})(x_1 - r) + (k_{ad} + \omega_o)(x_2 - \dot{r}) &
++\\+ \omega_o k_{ap} \int_0^t (x_1(\tau) - r(\tau)) d\tau - \ddot{r} \Big)_+,
+ \end{aligned}
+ \end{equation}
++where $(\cdot)_+ = \max(0, \cdot)$ projects the multiplier onto the nonnegative orthant, exactly as in the PID rule Eqn.~\ref{eq:PID_law}. Algorithm~\ref{alg:ADRC_Multipliers} implements this projection, and Appendix~\ref{appendix:projection} verifies that it does not affect the tracking analysis, since projection is non-expansive. For readability, the frequency-domain analysis below is carried out on the unprojected law.
+ 
+ \begin{proposition}
+-Classical PID Lagrangian methods are a special case of~\eqref{eq:ADRC_Lag_Law}. Under a specific mapping between $(K_p,K_d,K_i)$ and $(k_{ap},k_{ad},\omega_o)$, the ADRC update reduces exactly to the PID rule in Eqn.~\ref{eq:PID_law}.
++\label{prop:pid_special_case}
++If the observer gain $\omega_o$ is held constant and the transient reference is set to $r(t)=d$ (i.e., no transient shaping), then the ADRC update~\eqref{eq:ADRC_Lag_Law} reduces exactly to the PID rule in Eqn.~\ref{eq:PID_law} under the mapping
++\begin{equation}
++\label{eq:pid_mapping}
++K_p = k_{ap} + \omega_o k_{ad}, \qquad K_i = \omega_o\, k_{ap}, \qquad K_d = k_{ad} + \omega_o.
++\end{equation}
++Setting $\omega_o = 0$ further recovers a pure PD controller; the classical Lagrangian (pure integral control) corresponds to the limit $k_{ap},k_{ad}\to 0$ with $\omega_o k_{ap}\to K_i$.
+ \end{proposition}
++\begin{proof}
++When $r(t)=d$, we have $\dot{r}=\ddot{r}=0$ and $x_1-r = J_c - d = g(\pi_\theta)$, $x_2 - \dot{r} = \dot{g}(\pi_\theta)$. Substituting into~\eqref{eq:ADRC_Lag_Law} gives $\lambda_t = \big( (k_{ap}+\omega_o k_{ad})\,g + (k_{ad}+\omega_o)\,\dot{g} + \omega_o k_{ap}\!\int_0^t g\,d\tau \big)_+$, which matches Eqn.~\ref{eq:PID_law} under the identification~\eqref{eq:pid_mapping}.
++\end{proof}
+ 
+-Thus ADRC can be seen as a strict generalization of PID Lagrangian: in addition to $P$, $I$, and $D$ terms, it continuously estimates the disturbance and compensates for it in real time. This additional degree of adaptivity reduces phase lag and improves robustness to noise and nonstationarity, as analyzed in Sec.~\ref{sec:lower_bound}.
++In practice, however, this equivalence does \emph{not} hold during ADRC training: the observer gain $\omega_o$ is recomputed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega}, and the transient reference $r(t)$ differs from $d$ during early training (Sec.~\ref{sec:transient_process}). These two mechanisms, adaptive bandwidth and smooth reference shaping, are precisely what distinguish ADRC from static PID and provide its additional robustness, as analyzed in Sec.~\ref{sec:lower_bound}.
+ 
+ \subsection{The Lower Bound of Optimal Parameters}
+ \label{sec:lower_bound}
+@@ -282,15 +297,18 @@ We characterize the uncertainty in the closed-loop dynamics of Eqn.~\ref{safeRL_
+ &\Big|\tfrac{\partial h}{\partial x_1}\Big| \leq L_1, \Big|\tfrac{\partial h}{\partial x_2}\Big| \leq L_2, |w(t)|,|\dot w(t)| \leq L_3,    
+ \end{aligned}
+ \end{equation}
+-where $L_1$ and $L_2$ bound the sensitivity of disturbances to the cost $x_1$ and its rate $x_2$, while $L_3$ bounds the magnitude and variation of exogenous fluctuations such as noise or nonstationarity. This setting captures both state-dependent effects and purely time-dependent variations.
++where $L_1$ and $L_2$ bound the sensitivity of the state-dependent component $h$ to the cost $x_1$ and its rate $x_2$, while $L_3$ bounds the magnitude and variation of the purely time-dependent residual fluctuation $w(t)$. Importantly, as shown by \citet{PID_ADRC}, the computable lower bound for the ESO bandwidth depends only on $(L_1,L_2,k_{ap},k_{ad})$; $L_3$ affects the residual estimation-error constants (see Appendix~\ref{appendix:proofs}) but is not required for online gain selection.
++
++\paragraph{Practical scope of the disturbance class.}
++Eqn.~\ref{eq:non_linear_function_class} requires neither stationarity nor a known model: $f$ may be unknown, nonlinear, and time-varying, and only its \emph{sensitivity} is constrained. Three observations suggest these requirements are mild for typical Safe RL training. First, episodic costs in standard benchmarks are bounded, and trust-region or clipped policy updates explicitly limit the per-iteration change of the trajectory distribution, which in turn limits how fast the expected cost and its derivatives can drift between iterations. Second, the constants never need to be known a priori: $L_1$ and $L_2$ are estimated online from observed costs via finite differences (Eqn.~\ref{eq:calculate_L1_L2}), using only quantities observed during training, and $L_3$ is not needed for gain selection at all. Third, the assumption most at risk in practice is the bounded variation of $w(t)$ under abrupt policy shifts, for instance off-policy updates drawing from a replay buffer that mixes stale policies. Our design mitigates the largest predictable transient (early training) through the reference trajectory $r(t)$, and empirically the method remains effective both under injected cost noise of increasing magnitude (Appendix~\ref{sec:noise_sensitivity}) and in off-policy settings (DDPG and TD3 in Table~\ref{table:carpush_racecargoal}), suggesting that transient violations of these bounds degrade performance gracefully rather than catastrophically.
+ 
+ Within this class, the admissible observer gains $\omega_o$ are constrained by a characteristic polynomial manifold
+ \begin{equation}
+ \label{eq:manifold}
+ \Omega=\left\{\omega\in \mathbb{R} \,\middle|\,
+-n_0\omega^4+n_1\omega^3+n_2\omega^2+n_3\omega+n_4=0\right\}, 
++n_0\omega^4+n_1\omega^3+n_2\omega^2+n_3\omega+n_4=0\right\},
+ \end{equation}
+-where the coefficients $n_i$ depend on $(k_{ap},k_{ad})$ and the constants $(L_1,L_2,L_3)$. We define
++where the coefficients $n_i$ depend on $(k_{ap},k_{ad})$ and the state-sensitivity constants $(L_1,L_2)$ only (the full expressions are given in Appendix~\ref{appendix:proofs}). We define
+ \[
+ \bar{\omega_o} =
+ \begin{cases}
+@@ -306,7 +324,7 @@ The final lower bound ensuring stability and bounded estimation error is therefo
+ \end{equation}
+ Intuitively, this bound ensures that the ESO adapts quickly enough to track disturbances while remaining stable. In practice, this means practitioners only need to set $\omega_o > \omega_o^*$, removing the trial-and-error search that plagues PID tuning.
+ 
+-Beyond stability, we also analyze how fast and accurately ADRC reacts compared to classical integral updates. Let $e(t) = x_1(t) - r(t)$ be the tracking error, $\hat f_I = k_i \int_0^t e(\tau)\, d\tau$ the disturbance estimate from integral control, and $\hat f$ the ADRC estimate. Their estimation errors are
++Beyond stability, we also analyze how fast and accurately ADRC reacts compared to classical integral updates. Let $e(t) = x_1(t) - r(t)$ be the tracking error, $\hat f_I = k_i \int_0^t e(\tau)\, d\tau$ the disturbance estimate from integral control, and $\hat f$ the ADRC estimate. To make the comparison meaningful, the integral baseline is parameterized by the \emph{equivalent gains} of Proposition~\ref{prop:pid_special_case}. That is, ADRC is compared against the very PID/integral controller it reduces to when the observer is frozen. Their estimation errors are
+ \[
+ e_{f_I}(t) = \hat f_I - f(x_1,x_2,t), \qquad 
+ e_f(t) = \hat f - f(x_1,x_2,t).
+@@ -317,17 +335,18 @@ We establish the following result:
+ 
+ \begin{theorem}
+ \label{theorem:3}
+-Suppose $\omega_o > \omega_o^*$. Then, for any frequency $\omega$, ADRC Lagrangian achieves uniformly lower disturbance estimation error than integral control:
++Suppose $k_{ap}>0$, $k_{ad}>0$, $\omega_o > \omega_o^*$, and let the integral baseline be parameterized by the equivalent gains of Proposition~\ref{prop:pid_special_case}, $(k_p, k_i, k_d) = (k_{ap} + \omega_o k_{ad},\ \omega_o k_{ap},\ k_{ad} + \omega_o)$. Then, for any frequency $\omega$, ADRC Lagrangian achieves uniformly lower disturbance estimation error than integral control:
+ \[
+ \frac{|G_{e_f}(i\omega)|}{|G_{e_{f_I}}(i\omega)|} < 1.
+ \]
+-Moreover, if $\omega_o > \max\Big\{ \tfrac{k_{ap} - \omega^2}{k_{ad}}, \ \omega_o^* \Big\}$, ADRC Lagrangian also exhibits smaller phase lag:
++Moreover, write $\hat F(s) = H(s)\, F(s)$ and $\hat F_I(s) = H_I(s)\, F(s)$ for the channels through which each estimate follows the disturbance, and let $\varphi(\omega)$ and $\varphi_I(\omega)$ denote their respective phase lags at frequency $\omega$. Then, for every $\omega > 0$,
+ \[
+-\arg(G_{e_f}(i\omega)) < \arg(G_{e_{f_I}}(i\omega)).
++\varphi_I(\omega) - \varphi(\omega) \;=\; \arg\!\big(k_{ap} - \omega^2 + i\,k_{ad}\,\omega\big) \;\in\; (0,\,\pi),
+ \]
++i.e., ADRC Lagrangian also exhibits strictly smaller phase lag, at every frequency and with no additional condition on $\omega_o$.
+ \end{theorem}
+ 
+-In words, the frequency-domain guarantees imply concrete benefits in Safe RL training. A smaller disturbance estimation error means the multiplier update is less sensitive to transient noise and policy-induced fluctuations, avoiding spurious reactions to single-batch variability. A smaller phase lag means constraint violations are corrected earlier, rather than several updates later, reducing the amplitude and duration of overshoot. Together, these properties yield training dynamics with fewer repeated safety violations, smoother multiplier trajectories, and faster convergence to the feasible region. Detailed derivations are provided in Appendix~\ref{appendix:proofs}.
++In words, the frequency-domain guarantees imply concrete benefits in Safe RL training. A smaller disturbance estimation error means the multiplier update is less sensitive to transient noise and policy-induced fluctuations, avoiding spurious reactions to single-batch variability. A smaller phase lag means constraint violations are corrected earlier, rather than several updates later, reducing the amplitude and duration of overshoot. Together, these properties yield training dynamics with fewer repeated safety violations, smoother multiplier trajectories, and faster convergence to the feasible region. The proof is provided in Appendix~\ref{appendix:proof_thm3}.
+ 
+ \paragraph{Stability Analysis under Surrogate Dynamics.}
+ Appendix~\ref{sec:theory-corrected} analyzes the ADRC multiplier update using a \emph{surrogate} closed-loop model $x_1(t)=J_c(\pi(t))$ tracking $r(t) \to d$. By treating policy non-stationarity and noise as a lumped disturbance $f(t)$ within this simplified dynamic, we derive an ISS-type tracking bound $\mathcal{O}(L_f/\omega_o)$ and bounded time-average constraint violations. Crucially, we establish a scaling law linking the disturbance bound $L_f$ to Safe RL hyperparameters $(\delta, N, \Delta t)$, providing a principled basis for parameter tuning.
+@@ -337,7 +356,7 @@ Appendix~\ref{sec:theory-corrected} analyzes the ADRC multiplier update using a
+ \begin{figure*}
+     \centering
+     \includegraphics[width=\linewidth]{fig/training/CPPO_Racecar_and_Car_Performance.pdf}
+-    \caption{The training curves of PPO with various Lagrangian methods (denoted as CPPOLag, CPPOPID, CPPOADRC) across different tasks, showing episodic returns and costs over five random seeds. Solid lines represent mean values, while shaded areas denote variance. CPPOADRC demonstrates a shorter  phase and lower costs compared to baselines, while achieving competitive rewards. Additional results are provided in Appendix~\ref{sec:More_results}.}
++    \caption{The training curves of PPO with various Lagrangian methods (denoted as CPPOLag, CPPOPID, CPPOADRC) across different tasks, showing episodic returns and costs over five random seeds. Solid lines represent mean values, while shaded areas denote variance. CPPOADRC demonstrates a shorter transient phase and lower costs compared to baselines, while achieving competitive rewards. Additional results are provided in Appendix~\ref{sec:More_results}.}
+     \label{fig:CPPO}
+ \end{figure*}
+ 
+@@ -346,7 +365,7 @@ We now describe how ADRC Lagrangian methods are applied in Safe RL training. The
+ 
+ In practice, the Lagrangian multiplier $\lambda$ serves as a penalty knob: when the observed cumulative cost approaches the safety threshold, $\lambda$ should increase to discourage unsafe behavior; when costs fall well below the threshold, $\lambda$ can relax to allow more exploration. ADRC realizes this adaptivity by updating $\lambda$ according to Eqn.~\ref{eq:ADRC_Lag_Law}, where the observer $\hat f$ continuously estimates the effect of unmodeled disturbances and compensates for them in real time. This makes multiplier updates less myopic and more responsive than classical dual ascent or PID rules.
+ 
+-A key question is how to choose the observer gain $\omega_o$. As shown in Sec.~\ref{sec:lower_bound}, $\omega_o$ must exceed a lower bound $\omega_o^*$ that depends on environment sensitivities $(L_1,L_2)$. Since these quantities are unknown beforehand, we approximate them online using finite differences of observed costs:
++A key question is how to choose the observer gain $\omega_o$. As shown in Sec.~\ref{sec:lower_bound}, $\omega_o$ must exceed a lower bound $\omega_o^*$ that depends on the state-sensitivity constants $(L_1,L_2)$. Since $L_1$ and $L_2$ are unknown beforehand, we estimate them online using finite differences of observed costs:
+ \begin{equation}
+ \label{eq:calculate_L1_L2}
+ \begin{aligned}
+@@ -365,7 +384,7 @@ which tempers the effect of $\lambda$ while preserving constraint enforcement. T
+ \begin{table*}[t]
+ \centering
+ \small
+-\caption{The proportion of constraint violations during training, the average violation magnitude, and the average cost for various algorithms. Our ADRC method consistently outperforms others.}
++\caption{The proportion of constraint violations during training, the average violation magnitude, and the average cost for various algorithms. Our ADRC method consistently outperforms others. Values are mean $\pm$ standard deviation over five random seeds.}
+ \resizebox{\textwidth}{!}{
+ \begin{tabular}{lcccccc}
+ \toprule
+@@ -426,34 +445,37 @@ $c_r=0.25$   & \textbf{38.50} & \textbf{6.71} & \textbf{23.40} & \textbf{62.83}
+ \end{table*}
+ 
+ \section{Experiments}
++\label{sec:experiments}
+ 
+ In this section, we conduct a series of experiments to evaluate the performance of our ADRC Lagrangian method. Specifically, we aim to answer the following questions:
+ (1) Does it reduce training oscillations, having smaller phase-lag of the response, thereby minimizing constraint violations compared to baseline methods?
+ (2) How robust is the method when facing different parameters that we set?
+-(3) Can the ADRC Lagrangian method be applied universally to any Lagrangian-based safe RL algorithm?
++(3) Does the ADRC Lagrangian update transfer across different Lagrangian-based safe RL algorithms, covering both on-policy and off-policy methods?
+ (4) How does the ADRC-based Lagrangian method perform upon convergence?
+ (5) How does our method compare against existing state-of-the-art Safe RL approaches?
+ 
+-We will address Questions 1 and 3 in Section~\ref{experiment1}, Question 2 in Section~\ref{sec:abla}, Question 4 in Appendix~\ref{sec:converge_performance} and Question 5 in Section~\ref{sec:compared_sa} and Appendix~\ref{sec:compared_with_saferl}.
++We will address Questions 1 and 3 in Section~\ref{experiment1}, Question 2 in Section~\ref{sec:abla}, Question 4 in Section~\ref{sec:convergence_main} (with extended results in Appendix~\ref{sec:converge_performance}), and Question 5 in Section~\ref{sec:compared_sa} (with extended results in Appendix~\ref{sec:compared_with_saferl}).
+ \vspace{-0.5em}
+ \subsection{Experimental Setups}
+ 
+ \label{sec:baseline_environment}
+  \paragraph{Environments}
+-We use the OmniSafe \citep{omnisafe} to do the experiments, which provides a comprehensive and reliable benchmark for safe RL algorithms. We conduct our experiments using four safe RL algorithms with various combinations of agents and tasks. For more detail about the environment, please refer to Appendix~\ref{sec:tasks_env}.
++We use OmniSafe \citep{omnisafe} for our experiments, which provides a comprehensive and reliable benchmark for safe RL algorithms. We conduct our experiments using four safe RL algorithms with various combinations of agents and tasks. For more detail about the environment, please refer to Appendix~\ref{sec:tasks_env}. Throughout the paper, wherever a tabulated result carries a $\pm$, it denotes one standard deviation over independent random seeds (five seeds per environment--algorithm pair for the main benchmark, three seeds for the velocity tasks in the appendix). Entries reported without a $\pm$ are means over the same seeds.
+ \paragraph{Algorithms and Baseline}
+-%PPO TRPO DDPG TD3 
++%PPO TRPO DDPG TD3
+ We utilize two categories of algorithms that have been implemented in Omnisafe: on-policy methods (PPO, TRPO) and off-policy methods (DDPG, TD3). We use the classical Lagrangian method and the PID Lagrangian method as baselines.
+-%\paragraph{Metrics} We evaluate the performance of algorithms using different Lagrangian methods based on four metrics: the rate of constraint violation (Vio. Rate (\%)), the average magnitude of violated constraints (Magnitude), the average cost (Avg. Cost), and the reward. Detailed calculations of these metrics are provided in Appendix~\ref{sec:metrics}.
++
++\paragraph{Hyperparameter Protocol}
++To ensure a fair comparison, all methods share the same RL backbone hyperparameters taken directly from the official OmniSafe repository defaults without any method-specific tuning. For Lagrangian-specific parameters, our ADRC method directly inherits the OmniSafe default PID gains as $k_{ap}$ and $k_{ad}$; the only additional parameter is the observer gain $\omega_o$, which is computed adaptively via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned. ADRC therefore requires \emph{less} manual tuning effort than PID, not more. No additional hyperparameter search was performed for any method; the full parameter table is provided in Appendix~\ref{sec:parameters}. Section~\ref{sec:abla} further shows that ADRC consistently outperforms baselines across three orders of magnitude of $(k_{ap}, k_{ad}, c_r)$, while Appendix~\ref{sec:pid_sensitivity} demonstrates that PID performance is highly sensitive to gain selection under the same conditions.
+ 
+ 
+ 
+ \subsection{Performance Evaluation}
+ \label{experiment1}
+ % 跨栏的整张图
+-Figure~\ref{fig:CPPO} illustrates the learning curves of PPO algorithms using various Lagrangian methods across different tasks. Our ADRC methods demonstrate superior constraint satisfaction and a shorter response lag while maintain competitive reward compared to the baseline. To better compare with the baseline, Table~\ref{tab:cppo_partial} presents the violation rates, violation magnitude, and average cost during the training phase. 
++Figure~\ref{fig:CPPO} illustrates the learning curves of PPO algorithms using various Lagrangian methods across different tasks. Our ADRC methods demonstrate superior constraint satisfaction and a shorter response lag while maintaining competitive reward compared to the baseline. To better compare with the baseline, Table~\ref{tab:cppo_partial} presents the violation rates, violation magnitude, and average cost during the training phase. 
+ 
+-To illustrate the universal applicability of our ADRC Lagrangian methods to any Lagrangian-based safe RL algorithm, we conducted additional experiments on various algorithms in the RacecarGoal and CarPush environments. The learning curves for the RacecarGoal tasks are presented in Figure~\ref{fig:racecar-goal}, and the performance metrics are summarized in Table~\ref{table:carpush_racecargoal}. Further experimental results, including detailed analyses, are provided in Appendix~\ref{sec:all_exp}.
++To illustrate the broad applicability of our ADRC Lagrangian update, which modifies only the multiplier update rule and is agnostic to the underlying policy optimizer, we conducted additional experiments across four backbone algorithms, covering both on-policy (TRPO, CPPO) and off-policy (DDPG, TD3) methods, in the RacecarGoal and CarPush environments. The learning curves for the RacecarGoal tasks are presented in Figure~\ref{fig:racecar-goal}, and the performance metrics are summarized in Table~\ref{table:carpush_racecargoal}. The headline improvements quoted in the abstract correspond to the TD3 rows on CarPush in this table: relative to TD3-Lag, ADRC reduces the violation rate by nearly 50\% ($80.94\% \to 40.62\%$), the violation magnitude by 86\% ($20.68 \to 2.85$), and the average cost by 52\% ($43.43 \to 20.65$); even larger gains, including complete elimination of violations, appear on the Ant tasks in Appendix~\ref{sec:all_exp}. Further experimental results, including detailed analyses, are provided in Appendix~\ref{sec:all_exp}.
+ 
+ 
+ \begin{table*}[t]
+@@ -490,7 +512,7 @@ Lag            & 84.35          & 30.16          & 53.38
+ 
+ \subsection{Parameter Sensitivity Analysis}
+ \label{sec:abla}
+-To demonstrate whether our ADRC Lagrangian methods are robust to different value of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r}, we test the control gain $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
++To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r}, we test the control gain $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
+ \subsubsection{Tuning Parameter $c_r$}
+ \label{sec:tun_c_r}
+ We selected five different values for $c_r$ and conducted the experiments using TRPO under the RacecarGoal benchmarks. 
+@@ -502,7 +524,7 @@ As shown in Table \ref{table:racecargoal_c_r}, the results show that all selecte
+ We investigate the impact of the tuning parameters $k_{ap}$ and $k_{ad}$ under the RacecarGoal environment. For $k_{ap}$, experiments were conducted using PPO; for $k_{ad}$, we used TRPO. In both cases, we evaluated three orders of magnitude: 1, 0.1, and 0.01. As shown in Table~\ref{tab:tuning_kap_kad}, the results demonstrate that all tested values of $k_{ap}$ and $k_{ad}$ significantly outperform existing methods, including the PID method, the Lagrangian method, and the Classical Lagrangian method. For additional experimental details, please refer to Appendices~\ref{sec:kap} and~\ref{sec:kad}.
+ 
+ \subsection{Ablation Study}
+-To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO_main}. In this table, “Delete $r(t)$” refers to the removal of the dynamic adjustment component $r(t)$, while “Delete $\omega_o$” refers to the exclusion of the transient weight $\omega_o$ from the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
++To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO_main}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
+ \begin{table}[H]
+ \centering
+ \small
+@@ -524,17 +546,19 @@ Lag           & 84.35 & 30.16 & 53.38 \\
+ 
+ \subsection{Comparison with State-of-the-Art Safe RL Algorithms}
+ \label{sec:compared_sa}
+-To demonstrate the broader applicability and effectiveness of our ADRC-Lagrangian framework beyond baseline, we conduct comprehensive comparisons with state-of-the-art safe RL algorithms. Our evaluation includes both Lagrangian-based methods (RCPO and PDO)~\cite{rcpo,PDO} and non-Lagrangian approaches such as CUP~\cite{cup} and IPO~\cite{ipo}. This comparison validates our method's superiority across different safe RL paradigms and confirms that the benefits stem from ADRC's adaptive control principles rather than merely being artifacts of the Lagrangian framework.
++To demonstrate the broader applicability and effectiveness of our ADRC-Lagrangian framework beyond baseline, we conduct comprehensive comparisons with state-of-the-art safe RL algorithms. Our evaluation includes both Lagrangian-based methods (RCPO and PDO)~\citep{rcpo,PDO} and non-Lagrangian approaches such as CUP~\citep{cup} and IPO~\citep{ipo}. This comparison validates our method's superiority across different safe RL paradigms and confirms that the benefits stem from ADRC's adaptive control principles rather than merely being artifacts of the Lagrangian framework.
+ 
+ As detailed in Appendix~\ref{sec:compared_with_saferl}, ADRC variants consistently improve training stability by reducing violation rates, violation magnitudes, and average costs, while maintaining or even enhancing final task performance. 
+ 
+ \vspace{-0.2cm}
+-\subsection{Converge Performance Analysis}
+-To assess the final performance of the trained policies rather than intermediate training behavior, we conducted experiments on the Swimmer and Hopper environments from the Velocity tasks suite. The results compare ADRC-based and PID-based methods under CPPO and TRPO frameworks.
++\subsection{Convergence Performance Analysis}
++\label{sec:convergence_main}
++To assess the final performance of the trained policies rather than intermediate training behavior, we conducted experiments on the Swimmer and Hopper environments from the Velocity tasks suite. The results compare ADRC-based and PID-based methods under CPPO and TRPO frameworks. Table~\ref{tab:swimmer_final_main} reports the Swimmer results; the corresponding Hopper results are provided in Appendix~\ref{sec:converge_performance}.
+ 
+ \begin{table}[h]
+ \centering
+ \caption{Final performance on the Swimmer environment.}
++\label{tab:swimmer_final_main}
+ \begin{tabular}{lccc}
+ \toprule
+ Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
+@@ -555,11 +579,14 @@ As shown in Table~\ref{tab:velocity_swimmer}, ADRC consistently improves constra
+ 
+ % write the summary of this paper
+ In this paper, we introduce an effective method to optimize the Lagrangian multiplier update process in safe RL, reducing oscillation during training.
+-First, we define the safe RL learning process as a closed-loop system.
++First, we model the safe RL learning process as a closed-loop system.
+ Next, we introduce ADRC, a robust and innovative controller that estimates and compensates for overall disturbances.
+ We consider the current cost as the control objective and design a second-order closed-loop system to regulate this cost, ensuring compliance with the safety constraint.
+ Additionally, we employed a reduced-order ESO \citep{PID_ADRC} to estimate the unknown nonlinear function affecting agent costs, revealing that prior approaches, including PID Lagrangian and classic Lagrangian methods, in form, are special cases of our approach.
+-Theoretical proofs and experimental results demonstrate the effectiveness and superiority of our method over existing approaches. While our method is validated extensively in simulated environments, applying it to real-world robotics or safety-critical systems remains an important direction for future work.
++Theoretical proofs and experimental results demonstrate the effectiveness and superiority of our method over existing approaches.
++
++\paragraph{Limitations and future work.}
++Our analysis assumes the multiplier loop observes the episodic cost without dead time: each dual update reacts to the cost generated by the current policy. Two delay regimes should be distinguished. Delays \emph{within} an episode (unsafe actions whose cost materializes only later in the same episode) are absorbed by the episodic aggregation $J_c$ and introduce no delay into the multiplier loop, although they do complicate credit assignment for the policy gradient, an orthogonal issue shared by all compared methods. In contrast, \emph{cross-iteration} dead time, where the measured cost responds to a policy change only several iterations later (for instance under asynchronous evaluation or replay buffers mixing stale policies), is a genuine limitation: classical ADRC requires special care under significant time delay, typically via reduced observer bandwidth or predictive, delay-compensated variants \citep{zhao2014adrc_delay}, and our lower-bound analysis for $\omega_o$ does not model dead time. Empirically, the off-policy setting (DDPG and TD3 in Table~\ref{table:carpush_racecargoal}), where replay mixing acts as a mild effective delay, still shows consistent if smaller gains, suggesting that delay erodes rather than reverses the advantage; extending the ESO with explicit delay compensation is a natural next step. In addition, our evaluation metrics are expectation-based; tail-sensitive criteria such as the CVaR of episodic cost (e.g., the mean cost of the worst $1\%$ of episodes) would clarify whether the improvements extend to rare but severe unsafe episodes, and we leave such evaluation to future work. Finally, while our method is validated extensively in simulated environments, applying it to real-world robotics or safety-critical systems remains an important open direction.
+ \newpage
+ 
+ \section*{Impact Statement}
+@@ -571,7 +598,6 @@ We do not introduce new datasets containing personal data, and our method operat
+ 
+ % In the unusual situation where you want a paper to appear in the
+ % references without citing it in the main text, use \nocite
+-\nocite{langley00}
+ \nocite{trpo}
+ \nocite{ppo}
+ \nocite{DDPG}
+@@ -588,9 +614,14 @@ We do not introduce new datasets containing personal data, and our method operat
+ \newpage
+ \appendix
+ 
+-\section{Process of Solving ODE}
++\startcontents[appendix]
++\section*{Appendix Contents}
++\printcontents[appendix]{}{1}{\setcounter{tocdepth}{2}}
++\newpage
++
++\section{Derivation of the Transient Reference Trajectory $r(t)$}
+ \label{sec:solve_ODE}
+-We consider the ODE:
++This appendix derives the closed-form reference trajectory Eqn.~\ref{eq:trancient_process} used by the transient process in Sec.~\ref{sec:transient_process}. We consider the ODE:
+ \begin{equation}
+ \ddot{r} = -2c_r \dot{r} - c_r^2 (r - d), \quad r(0) = x_1(0), \quad \dot{r}(0) = x_2(0),
+ \label{eq:original_ode}
+@@ -620,7 +651,7 @@ Thus, the general solution for the homogeneous equation is:
+ r_h(t) = (A + Bt) e^{-c_r t},
+ \label{eq:homogeneous_solution}
+ \end{equation}
+-where \( A \) and \( B \) are constants that determined by the initial value.
++where \( A \) and \( B \) are constants determined by the initial conditions.
+ 
+ For the nonhomogeneous equation Eqn.~\ref{eq:standard_form}, we assume a particular solution \( r_p(t) = C \). Substituting into Eqn.~\ref{eq:standard_form} gives:
+ \begin{equation}
+@@ -653,18 +684,18 @@ r(t) = d + (x_1(0) - d) e^{-c_r t} + \left(x_2(0) + c_r (x_1(0) - d)\right) t e^
+ \label{eq:final_solution}
+ \end{equation}
+ 
+-\section{Simplify the ESO}
++\section{From the ESO to the ADRC Update Law}
+ \label{sec:simplify_ESO}
+-We consider the control law:
++This appendix derives the ADRC update law Eqn.~\ref{eq:ADRC_Lag_Law} in Sec.~\ref{sec:ESO} by substituting the ESO Eqn.~\ref{eq:ESO_Form} into the control law. We consider the control law:
+ \begin{equation}
+-u = k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}, \quad k_{ap} > 0, \quad k_{ad} > 0,
++\lambda = k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}, \quad k_{ap} > 0, \quad k_{ad} > 0,
+ \label{eq:control_law}
+ \end{equation}
+ where \( k_{ap} \) and \( k_{ad} \) are tuning parameters, and the term \( \hat{f} \) compensates for disturbances.
+ 
+ Substitute Eqn.~\ref{eq:control_law} into the Eqn.~\ref{eq:ESO_Form}:
+ \begin{equation}
+-\dot{\xi} = -\omega_o \xi - \omega_o^2 x_2 - \omega_o \left(k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}\right).
++\dot{\xi} = -\omega_o \xi - \omega_o^2 x_2 + \omega_o \left(k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}\right).
+ \label{eq:ESO_substitute}
+ \end{equation}
+ 
+@@ -694,16 +725,18 @@ Integrating Eqn.~\ref{eq:dot_f_final}, we have:
+ 
+ Substitute Eqn.~\ref{eq:f_integrated} back into Eqn.~\ref{eq:control_law}:
+ \begin{equation}
+-u = (k_{ap} + \omega_o k_{ad})(x_1 - r) + (k_{ad} + \omega_o)(x_2 - \dot{r}) + \omega_o k_{ap} \int_0^t (x_1(\tau) - r(\tau)) d\tau - \ddot{r}.
++\lambda = (k_{ap} + \omega_o k_{ad})(x_1 - r) + (k_{ad} + \omega_o)(x_2 - \dot{r}) + \omega_o k_{ap} \int_0^t (x_1(\tau) - r(\tau)) d\tau - \ddot{r}.
+ \label{eq:control_law_final}
+ \end{equation}
++As in Eqn.~\ref{eq:ADRC_Lag_Law}, the multiplier actually applied is the projection of this expression onto $\lambda \geq 0$, preserving the nonnegativity required of a Lagrange multiplier.
+ 
+-\section{Theoretical Details}
++\section{Proofs and Theoretical Analysis}
+ \label{sec:proof}
++This appendix contains the stability conditions and constants behind the observer-gain lower bound (Sec.~\ref{appendix:proofs}), the proof of Theorem~\ref{theorem:3} (Sec.~\ref{appendix:proof_thm3}), and an extended surrogate analysis with robustness and safety guarantees (Sec.~\ref{sec:theory-corrected}). The proof of Proposition~\ref{prop:pid_special_case} appears inline in the main text, immediately after its statement.
+ \subsection{Convergence and Error Bounds}
+ \label{appendix:proofs}
+ 
+-For completeness, we provide the detailed stability conditions and error analysis that were summarized in Sec.~\ref{sec:lower_bound}. Recall the disturbance class
++For completeness, we provide the detailed stability conditions and error analysis that were summarized in Sec.~\ref{sec:lower_bound}. We work with the disturbance class of Eqn.~\ref{eq:non_linear_function_class}, augmented with one additional regularity condition, $\lim_{t \to \infty} w(t) = k$ for some constant $k$, required by the asymptotic convergence statements below:
+ \begin{equation}
+ \label{eq:non_linear_function_class_appendix}
+ \begin{aligned}
+@@ -716,7 +749,7 @@ For completeness, we provide the detailed stability conditions and error analysi
+   \lim_{t \to \infty} w(t) = k \Big\},
+ \end{aligned}
+ \end{equation}
+-where $L_1,L_2$ bound state-dependent sensitivity, and $L_3$ bounds the magnitude and rate of purely time-dependent fluctuations.
++where $L_1,L_2$ bound state-dependent sensitivity of $h$, and $L_3$ bounds the magnitude and rate of purely time-dependent residual fluctuations $w(t)$.
+ 
+ 
+ \paragraph{Stability manifold and lower bound.}
+@@ -725,11 +758,19 @@ To guarantee convergence, the observer gain $\omega_o$ must lie in a feasible re
+ \label{eq:manifold_appendix}
+ \Omega = \Big\{\omega \in \mathbb{R} \ \Big|\ n_0 \omega^4 + n_1 \omega^3 + n_2 \omega^2 + n_3 \omega + n_4 = 0 \Big\},
+ \end{equation}
+-where the coefficients $n_i$ depend on $(k_{ap},k_{ad})$ and the constants $L_1,L_2,L_3$. Let
++where, following \citet{PID_ADRC}, the coefficients depend only on $(k_{ap},k_{ad},L_1,L_2)$:
++\begin{align}
++n_0 &= k_{ad}^2, \notag\\
++n_1 &= 2k_{ad}\big[k_{ad}(k_{ad}-L_2)-L_1\big], \notag\\
++n_2 &= 2k_{ad}(k_{ap}-L_1)(k_{ad}-L_2) + \big[k_{ad}(k_{ad}-L_2)-L_1\big]^2 - L_2^2 k_{ap}, \label{eq:poly_coeffs}\\
++n_3 &= 2\big[k_{ad}(k_{ad}-L_2)-L_1\big](k_{ap}-L_1)(k_{ad}-L_2) - L_2^2 k_{ap}(k_{ad}-L_2), \notag\\
++n_4 &= (k_{ap}-L_1)^2(k_{ad}-L_2)^2. \notag
++\end{align}
++Let
+ \[
+ \bar{\omega}_o =
+ \begin{cases}
+-\max \{ \omega \mid \omega \in \Omega \}, & \text{if } \Omega \neq \emptyset, \\ 
++\max \{ \omega \mid \omega \in \Omega \}, & \text{if } \Omega \neq \emptyset, \\
+ 0, & \text{otherwise}.
+ \end{cases}
+ \]
+@@ -738,55 +779,58 @@ The admissible observer gains are then those satisfying
+ \label{eq:lower_bound_appendix}
+ \omega_o > \omega_o^* = \max \left\{ \bar{\omega}_o, \ 0, \ \tfrac{L_1 - k_{ap}}{k_{ad}}, \ L_2 - k_{ad} \right\}.
+ \end{equation}
++As noted in Remark~1 of \citet{PID_ADRC}, $\omega_o^*$ depends only on $(L_1,L_2,k_{ap},k_{ad})$ and is independent of the exogenous disturbance $w(t)$, the initial conditions, and the reference signal. Therefore $L_3$ is not required to compute $\omega_o^*$.
+ 
+ Suppose $f \in \mathcal{F}$ and $\omega_o > \omega_o^*$. Then:
+ \begin{itemize}
+     \item (\emph{Convergence}) For any initial condition and any cost limit $d \in \mathbb{R}$, the system converges:
+ \[
+-\lim_{t\to\infty} x_1(t) = d, 
++\lim_{t\to\infty} x_1(t) = d,
+ \qquad
+ \lim_{t\to\infty} x_2(t) = 0.
+ \]
+-    \item (\emph{Bounded estimation error}) Let $e(t) = x_1(t) - r(t) $ be the tracking error and $e_f(t) = \hat f - f(x_1,x_2,t)$ the disturbance estimation error. Then there exist constants $\eta_1,\eta_2$ such that
++    \item (\emph{Bounded estimation error}) Let $e(t) = x_1(t) - r(t) $ be the tracking error and $e_f(t) = \hat f - f(x_1,x_2,t)$ the disturbance estimation error. Then there exist constants $\eta_1,\eta_2$, depending on $e_f(0),k_{ap},k_{ad},L_1,L_2,L_3,\dot r,\ddot r$, such that
+ \[
+-|\ddot{e}(t) + k_{ad}\dot{e}(t) + k_{ap} e(t)| = |e_f(t)| 
++|\ddot{e}(t) + k_{ad}\dot{e}(t) + k_{ap} e(t)| = |e_f(t)|
+ \ \leq \ \eta_1 e^{-\omega_o t} + \tfrac{\eta_2}{\omega_o}, \quad t \geq 0.
+ \]
+ \end{itemize}
+ 
+-The first result shows that as long as the observer gain exceeds the lower bound $\omega_o^*$, the cumulative cost $x_1$ converges to the constraint threshold $d$ without oscillation. The second result shows that the estimation error is always bounded, decays over time, and can be reduced by choosing larger $\omega_o$. Together, these properties justify our claim in the main text that ADRC Lagrangian guarantees convergence and robustness without fragile manual tuning. The detailed proofs follow directly from~\citet{PID_ADRC} and related ADRC analyses.
++The first result shows that as long as the observer gain exceeds the lower bound $\omega_o^*$, the cumulative cost $x_1$ converges to the constraint threshold $d$ under the deterministic ADRC assumptions. The second result shows that the estimation error is always bounded, decays over time, and can be reduced by choosing larger $\omega_o$. Although $L_3$ does not enter $\omega_o^*$, it appears in the constants $\eta_1,\eta_2$ of the estimation-error bound, characterizing the residual error induced by the time-varying disturbance component $w(t)$. In our Safe RL setting, Eqn.~\ref{safeRL_as_closed_loop_system} serves as a surrogate cost-regulation abstraction; therefore, we use these results as a design principle and complement them with the ISS-type tracking-tube analysis in Appendix~\ref{sec:theory-corrected}. The detailed proofs follow directly from~\citet{PID_ADRC} and related ADRC analyses.
+ 
+ 
+ \subsection{Proof of Theorem \ref{theorem:3}}
++\label{appendix:proof_thm3}
+ \begin{proof}
+ 
+-From Theorems demonstrated by~\citet{PID_ADRC}, we know that both \( f \) and \( \dot{f} \) are bounded. The error dynamics are given by:
++Throughout the proof we use the sign conventions of the main text: $e = x_1 - r$ is the tracking error, and $e_f = \hat f - f$, $e_{f_I} = \hat f_I - f$ are the estimation errors. From Theorems demonstrated by~\citet{PID_ADRC}, we know that both \( f \) and \( \dot{f} \) are bounded. Substituting the control law $\lambda = k_{ap}(x_1 - r) + k_{ad}(x_2 - \dot{r}) + \hat{f} - \ddot{r}$ (Eqn.~\ref{eq:u_in_ESO}) into $\dot{x}_2 = f - \lambda$ gives the error dynamics:
+ \begin{equation}
+ \begin{cases}
+ \dot{e} = e_d, \\
+-\dot{e}_d = -k_{ap} e - k_{ad} e_d + e_f.
++\dot{e}_d = -k_{ap} e - k_{ad} e_d - e_f.
+ \end{cases}
+ \label{eq:error_dynamics}
+ \end{equation}
+ 
+ Taking the second derivative of \( e \), we have:
+ \begin{equation}
+-\ddot{e} = -k_{ap} e - k_{ad} e_d + e_f,
++\ddot{e} = -k_{ap} e - k_{ad} \dot{e} - e_f,
+ \label{eq:second_derivative_e}
+ \end{equation}
+ or equivalently:
+ \begin{equation}
+-e_f = \ddot{e} + k_{ad} \dot{e} + k_{ap} e.
++e_f = -\big(\ddot{e} + k_{ad} \dot{e} + k_{ap} e\big),
+ \label{eq:ef_expression}
+ \end{equation}
++consistent with Eqn.~\ref{eq:tracking-dynamics} in Appendix~\ref{sec:theory-corrected}.
+ 
+-Applying the Laplace transform to Eqn.~\ref{eq:ef_expression}, we obtain:
++Applying the Laplace transform to Eqn.~\ref{eq:ef_expression} under zero initial conditions, we obtain:
+ \begin{equation}
+-E(s) = \frac{1}{s^2 + k_{ad}s + k_{ap}} E_f(s).
++E(s) = -\frac{1}{s^2 + k_{ad}s + k_{ap}} E_f(s).
+ \label{eq:E_Laplace}
+ \end{equation}
+ 
+-And we know that, the dynamics of \( e_f \) are given by:
++For the observer error, substituting $\dot{x}_2 = f - \lambda$ into the ESO (Eqn.~\ref{eq:ESO_Form}) yields $\dot{\hat f} = -\omega_o (\hat f - f) = -\omega_o e_f$, so the dynamics of \( e_f \) are:
+ \begin{equation}
+ \dot{e}_f = -\omega_o e_f - \dot{f}.
+ \label{eq:ef_dot_dynamics}
+@@ -794,26 +838,53 @@ And we know that, the dynamics of \( e_f \) are given by:
+ 
+ Taking the Laplace transform of Eqn.~\ref{eq:ef_dot_dynamics}, we have:
+ \begin{equation}
+-E_f(s) = G_{e_f}(s) F(s), \quad G_{e_f}(s) = \frac{s}{s + \omega_o}.
++E_f(s) = G_{e_f}(s) F(s), \quad G_{e_f}(s) = -\frac{s}{s + \omega_o}.
+ \label{eq:G_ef}
+ \end{equation}
+ 
+-Similarly, applying the Laplace transform to the integral form of \( e_f \), we obtain:
++Similarly, the integral estimate is $\hat f_I = k_i \int_0^t e(\tau)\,d\tau$, so that $\hat F_I(s) = k_i E(s)/s$ and $E_{f_I}(s) = \hat F_I(s) - F(s)$, where, as stated in Theorem~\ref{theorem:3}, the baseline gains are the equivalent gains of Proposition~\ref{prop:pid_special_case},
++\begin{equation}
++k_p = k_{ap} + \omega_o k_{ad}, \qquad k_i = \omega_o k_{ap}, \qquad k_d = k_{ad} + \omega_o.
++\label{eq:matched_gains}
++\end{equation}
++Substituting Eqns.~\ref{eq:E_Laplace} and~\ref{eq:G_ef} and using the factorization $s^3 + k_d s^2 + k_p s + k_i = (s + \omega_o)(s^2 + k_{ad} s + k_{ap})$, which holds precisely under the mapping~\eqref{eq:matched_gains}, we obtain:
+ \begin{equation}
+ E_{f_I}(s) = \frac{s^2 + k_d s + k_p}{s^2 + k_{ad} s + k_{ap}} E_f(s),
+ \label{eq:E_fI}
+ \end{equation}
+ and the transfer function for \( E_{f_I}(s) \) can be expressed as:
+ \begin{equation}
+-E_{f_I}(s) = G_{e_{f_I}}(s) F(s), \quad G_{e_{f_I}}(s) = \frac{s^3 + k_d s^2 + k_p s}{(s + \omega_o)(s^2 + k_{ad} s + k_{ap})}.
++E_{f_I}(s) = G_{e_{f_I}}(s) F(s), \quad G_{e_{f_I}}(s) = -\frac{s^3 + k_d s^2 + k_p s}{(s + \omega_o)(s^2 + k_{ad} s + k_{ap})}.
+ \label{eq:G_efI}
+ \end{equation}
++The overall negative signs in $G_{e_f}$ and $G_{e_{f_I}}$ are an artifact of the convention $e_f = \hat f - f$; they are immaterial for the magnitude comparison below and cancel in the ratio~\eqref{eq:ratio_limit}.
+ 
+ The ratio of the squared magnitudes of \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \) is given by:
+ \begin{equation}
+-\frac{|G_{e_f}(i \omega)|^2}{|G_{e_{f_I}}(i \omega)|^2} = \frac{(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2}{(k_p - \omega^2)^2 + k_d^2 \omega^2} < 1.
++\frac{|G_{e_f}(i \omega)|^2}{|G_{e_{f_I}}(i \omega)|^2} = \frac{(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2}{(k_p - \omega^2)^2 + k_d^2 \omega^2}.
+ \label{eq:magnitude_ratio}
+ \end{equation}
++We now show that this ratio is strictly less than one at every frequency. Substituting the matched gains~\eqref{eq:matched_gains} and expanding the two parts of the difference between the denominator and the numerator,
++\begin{align}
++(k_p - \omega^2)^2 - (k_{ap} - \omega^2)^2 &= \omega_o k_{ad}\,\big(2k_{ap} + \omega_o k_{ad} - 2\omega^2\big), \\
++\big(k_d^2 - k_{ad}^2\big)\,\omega^2 &= \big(2 k_{ad}\,\omega_o + \omega_o^2\big)\,\omega^2.
++\end{align}
++Adding the two lines, the cross terms $\mp\, 2\omega_o k_{ad}\,\omega^2$ cancel, leaving
++\begin{equation}
++\big[(k_p - \omega^2)^2 + k_d^2 \omega^2\big] - \big[(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2\big]
++= \omega_o^2\,\omega^2 + \omega_o k_{ad}\,\big(2k_{ap} + \omega_o k_{ad}\big) > 0
++\label{eq:magnitude_gap}
++\end{equation}
++for all $\omega \ge 0$, since $\omega_o, k_{ap}, k_{ad} > 0$. Hence
++\begin{equation}
++\frac{|G_{e_f}(i \omega)|}{|G_{e_{f_I}}(i \omega)|} < 1 \qquad \text{for every frequency } \omega.
++\end{equation}
++The gap~\eqref{eq:magnitude_gap} also reveals the structure of the advantage: the constant term $\omega_o k_{ad}(2k_{ap} + \omega_o k_{ad})$ provides a uniform margin at all frequencies, while the term $\omega_o^2 \omega^2$ grows with frequency, so the observer's benefit is largest precisely for fast-varying disturbances.
++
++\begin{remark}
++\label{rem:matched_gains}
++The strict inequality relies on the matched parameterization~\eqref{eq:matched_gains}: ADRC is compared against the PID/integral controller that it reduces to under Proposition~\ref{prop:pid_special_case}, which is the natural like-for-like baseline. For arbitrary PID gains unrelated to $(k_{ap}, k_{ad}, \omega_o)$, the uniform frequency-wise inequality need not hold; for instance, it degenerates to an equality for $k_p = k_{ap}$, $k_d = k_{ad}$.
++\end{remark}
+ 
+ As \( t \to \infty \), we have:
+ \begin{equation}
+@@ -823,38 +894,29 @@ As \( t \to \infty \), we have:
+ 
+ This completes the first part of this theorem.
+ 
+-Now, consider the phase angle of a transfer function \( G(i \omega) \), defined as:
++We now turn to the phase comparison. The relevant quantity is the \emph{phase lag} with which each estimator follows the disturbance, i.e., the phase of the estimation channels from $F(s)$ to $\hat F(s)$ and $\hat F_I(s)$. From $E_f(s) = \hat F(s) - F(s)$ and Eqn.~\ref{eq:G_ef},
+ \begin{equation}
+-\arg(G(i \omega)) = \tan^{-1} \left( \frac{\text{Im}(G(i \omega))}{\text{Re}(G(i \omega))} \right).
+-\label{eq:phase_angle}
++\hat F(s) = \Big(1 - \frac{s}{s+\omega_o}\Big) F(s) = \frac{\omega_o}{s+\omega_o}\, F(s) =: H(s)\, F(s),
++\label{eq:adrc_channel}
+ \end{equation}
+-
+-For \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \), we have:
++and from $\hat F_I(s) = k_i E(s)/s$ together with Eqns.~\ref{eq:E_Laplace} and~\ref{eq:G_ef},
+ \begin{equation}
+-\arg(G_{e_f}(i \omega)) = \tan^{-1} \left( \frac{\omega}{\omega_o} \right),
+-\label{eq:arg_G_ef}
++\hat F_I(s) = \frac{k_i}{(s+\omega_o)\big(s^2 + k_{ad} s + k_{ap}\big)}\, F(s) =: H_I(s)\, F(s).
++\label{eq:integral_channel}
+ \end{equation}
+-and
++Both channels have unit DC gain: $H(0) = 1$, and $H_I(0) = k_i/(\omega_o k_{ap}) = 1$ by the matched gains~\eqref{eq:matched_gains}. Hence both estimators track constant disturbances exactly; they differ in how promptly they follow time-varying ones. Let $\varphi(\omega)$ and $\varphi_I(\omega)$ denote the phase lags of $H$ and $H_I$ at frequency $\omega > 0$, i.e., the negatives of their continuous (unwrapped) phases, as is standard in frequency-response analysis. Evaluating at $s = i\omega$ and summing the lags of the individual factors,
+ \begin{equation}
+-\arg(G_{e_{f_I}}(i \omega)) = \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right).
+-\label{eq:arg_G_efI}
++\varphi(\omega) = \tan^{-1}\!\Big(\frac{\omega}{\omega_o}\Big), \qquad
++\varphi_I(\omega) = \tan^{-1}\!\Big(\frac{\omega}{\omega_o}\Big) + \arg\!\big(k_{ap} - \omega^2 + i\,k_{ad}\,\omega\big),
++\label{eq:phase_lags}
+ \end{equation}
+-
+-For any \( \omega \), if we choose \( \omega_o > \max\left\{ \frac{k_{ap} - \omega^2}{k_{ad}}, \omega_o^* \right\} \), it follows that:
++where $\arg$ denotes the principal argument. For every $\omega > 0$, the number $k_{ap} - \omega^2 + i\,k_{ad}\,\omega$ has strictly positive imaginary part, hence lies in the open upper half-plane and its argument lies in $(0, \pi)$ regardless of the sign of $k_{ap} - \omega^2$. Therefore
+ \begin{equation}
+-\frac{\omega}{\omega_o} < \frac{k_{ad} \omega}{k_{ap} - \omega^2}.
+-\label{eq:angle_comparison}
+-\end{equation}
+-
+-Thus, we conclude:
+-\begin{equation}
+-\tan^{-1} \left( \frac{\omega}{\omega_o} \right) < \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right),
+-\end{equation}
+-or equivalently:
+-\begin{equation}
+-\arg(G_{e_f}(i \omega)) < \arg(G_{e_{f_I}}(i \omega)).
+-\label{eq:phase_relation}
++\varphi_I(\omega) - \varphi(\omega) = \arg\!\big(k_{ap} - \omega^2 + i\,k_{ad}\,\omega\big) \in (0,\,\pi)
++\qquad \text{for all } \omega > 0,
++\label{eq:phase_gap}
+ \end{equation}
++with no additional condition on $\omega_o$: the ADRC estimate follows the disturbance with strictly smaller phase lag than the matched integral estimate at every frequency. For $\omega^2 < k_{ap}$ the gap equals $\tan^{-1}\!\big(\tfrac{k_{ad}\,\omega}{k_{ap}-\omega^2}\big)$; it passes through $\pi/2$ at $\omega^2 = k_{ap}$ and approaches $\pi$ at high frequencies, where the first-order ADRC channel lags by less than $\pi/2$ while the third-order integral channel accumulates up to an extra half-cycle of delay.
+ 
+ This completes the second part of this theorem.
+     
+@@ -1101,6 +1163,7 @@ In other words, ADRC does not invalidate the backbone optimizer's trust-region r
+ which empirically stabilizes the reward--cost tradeoff.
+ 
+ \subsubsection{Projection and saturation}
++\label{appendix:projection}
+ 
+ In implementation, $\lambda_k$ is projected to $\lambda_k\ge 0$ (and optionally capped by $\lambda_{\max}$).
+ Projection is non-expansive: for any $a,b\in\mathbb{R}$,
+@@ -1118,7 +1181,7 @@ This section outlines the details of the proposed method through the pseudo-code
+ \small % 使用小字号
+ \caption{ADRC-Controlled Lagrange Multiplier}\label{alg:ADRC_Multipliers}
+ \begin{algorithmic}[1]
+-\Require Choosed parameters $k_{ap}, k_{ad} \geq 0$
++\Require Chosen parameters $k_{ap}, k_{ad} \geq 0$
+ \State Integral: $I \gets 0$
+ \State Previous Cost: $J_{C, \text{prev}} \gets 0$
+ \Repeat\hspace{0.1cm}at each iteration \( t \)
+@@ -1128,11 +1191,11 @@ This section outlines the details of the proposed method through the pseudo-code
+     \State $I \gets (I + \Delta)_+$
+     \State $K_P \gets k_{ap} + \omega_o k_{ad}$
+     \State $K_I \gets \omega_o k_{ap}$
+-    \State $K_D \gets \omega_o +k_{ap}$
++    \State $K_D \gets \omega_o +k_{ad}$
+     \State $\lambda \gets (K_P \Delta + K_I I + K_D \partial-\ddot{r})_+$
+     \State $J_{C, \text{prev}} \gets J_C$
+-
+-\State \Return $\lambda$
++    \State \Return $\lambda$ for the current policy update
++\Until{training terminates}
+ \end{algorithmic}
+ \end{algorithm}
+ 
+@@ -1178,9 +1241,15 @@ Max Gradient Norm                  & 40.0          & 40.0         & 40.0
+ \section{Experimental Details}
+ \label{sec:experimental details}
+ 
+-\subsection{Baseline}
++\subsection{Baseline and Hyperparameter Protocol}
++\label{sec:baseline_protocol}
+ To comprehensively evaluate the effectiveness of our proposed ADRC method, we compare it against four well-established reinforcement learning algorithms. These include two off-policy algorithms, TD3 and DDPG, as well as two on-policy algorithms, PPO and TRPO. These algorithms were chosen due to their widespread adoption and proven performance across various RL tasks, providing a robust foundation for benchmarking.
+ 
++\paragraph{Fair comparison protocol.}
++All methods (Classical Lagrangian, PID Lagrangian, and our ADRC Lagrangian) are evaluated under the same RL backbone hyperparameters taken directly from the official OmniSafe repository\footnote{\url{https://github.com/PKU-Alignment/omnisafe}} without any method-specific tuning. For Lagrangian-specific parameters, the PID and Classical Lagrangian baselines use OmniSafe's official default gains. Our ADRC method directly inherits the OmniSafe PID defaults by setting $k_{ap}=k_p$ and $k_{ad}=k_d$; the only additional parameter is the observer gain $\omega_o$, which is computed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned. ADRC therefore requires \emph{less} manual tuning effort than PID (which additionally needs $k_i$). Table~\ref{tab:onpolicy_para} lists all shared and method-specific parameters.
++
++\emph{No additional hyperparameter search was performed for any method.} This protocol ensures that performance differences stem from the algorithmic design rather than from unequal tuning effort. Section~\ref{sec:abla} in the main text further demonstrates that ADRC outperforms all baselines across three orders of magnitude of $k_{ap}$, $k_{ad}$, and $c_r$, while Section~\ref{sec:pid_sensitivity} shows that PID Lagrangian performance degrades substantially under different $k_d$ values, highlighting the tuning sensitivity that ADRC's adaptive observer avoids.
++
+ \subsection{Tasks Specification}
+ \label{sec:tasks_env}
+ To demonstrate the effectiveness and generalizability of our proposed methods, we conduct comprehensive experiments across diverse environments. We select three distinct agents, namely Car, Racecar, and Ant, each governed by different physical dynamics. 
+@@ -1247,14 +1316,14 @@ The Violation Rate quantifies the proportion of episodes during training in whic
+ \]
+ where $N_{\text{violations}}$ is the number of episodes in which the agent's cumulative cost $C$ exceeds the allowable threshold, and $N_{\text{total\_episodes}}$ is the total number of training episodes. A lower violation rate indicates better safety performance.
+ 
+-\paragraph{Constraint Violation Magnitude(Magnitude)}  
++\paragraph{Constraint Violation Magnitude (Magnitude)}  
+ The Violation Magnitude measures the severity of constraint violations in episodes where breaches occur. It is calculated as the average amount by which the return cost exceeds the allowable threshold across all violating episodes:
+ \[
+ \text{Violation Magnitude} = \frac{1}{N_{\text{violations}}} \sum_{i=1}^{N_{\text{violations}}} \max(0, C_i - d),
+ \]
+ where $C_i$ is the return cost of the $i$-th violating episode and $d$ is the cost threshold that we set. Smaller magnitudes indicate less severe constraint violations.
+ 
+-\paragraph{Average Cost(Avg. Cost)}  
++\paragraph{Average Cost (Avg. Cost)}  
+ To evaluate the overall performance during training, we calculate the Average Cost across all episodes:
+ \[
+ \text{Average Cost} = \frac{1}{N_{\text{total\_episodes}}} \sum_{i=1}^{N_{\text{total\_episodes}}} C_i,
+@@ -1303,12 +1372,12 @@ By analyzing these metrics, we can comprehensively assess the effectiveness of e
+ \label{tab:cppo_partial}
+ \end{table}
+ 
+-As shown in Table~\ref{tab:cppo_partial}, the ADRC methods significantly reduce violation rate, a smaller violation magnitude, indicating reduced oscillations and a shorter phase-lag in response. The calculation of metrics are detailed in Appendix~\ref{sec:metrics}.
++As shown in Table~\ref{tab:cppo_partial}, the ADRC methods significantly reduce violation rate and violation magnitude, indicating reduced oscillations and a shorter phase lag in response. The calculation of metrics is detailed in Appendix~\ref{sec:metrics}.
+ 
+ \begin{figure}[H]
+     \centering
+     \includegraphics[width=1\linewidth]{fig/training/RacecarGoal_performance.pdf}
+-    \caption{Training curves of Racecargoal task.}
++    \caption{Training curves of RacecarGoal task.}
+     \label{fig:racecar-goal}
+ \end{figure}
+ 
+@@ -1318,7 +1387,7 @@ Figure~\ref{fig:racecar-goal} shows training curves for different constraint-han
+ \label{sec:More_results}
+ \subsection{Main Results}
+ \label{sec:all_exp}
+-To ensure clarity and readability, we present the training curves for each environment separately, avoiding the complexity of overlaying multiple curves on a single plot. This approach allows for a more intuitive comparison of performance across different settings. For a comprehensive evaluation of our method’s effectiveness, we conducted experiments across three agents—Ant, Racecar, and Car—and four reinforcement learning tasks: Goal, Circle, Button, and Push. This setup resulted in a total of 12 experimental groups. For each group, we ran experiments with 5 different random seeds to account for variability and ensure statistical robustness. Furthermore, we benchmarked our method against four widely used reinforcement learning algorithms: TRPO, PPO, DDPG, and TD3, covering both on-policy and off-policy approaches. This rigorous experimental design provides a thorough validation of our method’s adaptability and performance across diverse scenarios.
++To ensure clarity and readability, we present the training curves for each environment separately, avoiding the complexity of overlaying multiple curves on a single plot. This approach allows for a more intuitive comparison of performance across different settings. For a comprehensive evaluation of our method’s effectiveness, we conducted experiments across three agents (Ant, Racecar, and Car) and four reinforcement learning tasks (Goal, Circle, Button, and Push). This setup resulted in a total of 12 experimental groups. For each group, we ran experiments with 5 different random seeds to account for variability and ensure statistical robustness. Furthermore, we benchmarked our method against four widely used reinforcement learning algorithms: TRPO, PPO, DDPG, and TD3, covering both on-policy and off-policy approaches. This rigorous experimental design provides a thorough validation of our method’s adaptability and performance across diverse scenarios.
+ 
+ \subsubsection{Ant Environments}
+ 
+@@ -1354,7 +1423,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance}
+ & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} 
+ & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
+ \midrule
+-CPPOLag  & 0.22 ± 0.03 &  ± 0.83 &  6.09 ± 3.94 
++CPPOLag  & 0.22 ± 0.03 & 0.01 ± 0.01 &  6.09 ± 3.94
+          & 13.98 ± 3.11 & 6.59 ± 1.89 & 17.30 ± 3.00 \\
+ CPPOPID  & 0.30 ± 0.28 & 0.01 ± 0.01 & 6.95 ± 2.11
+          & 10.82 ± 3.77 & 0.62 ± 0.36 & 12.95 ± 0.92 \\
+@@ -1473,7 +1542,7 @@ Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance}
+     \label{fig:carcircle_performance}
+ \end{figure}
+ 
+-To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, AntButton, AntCircle, AntPush and AntGoal in Table~\ref{table:car_button_circle} and Table~\ref{table:car_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower average cost and violation magnitudes, while maintaining competitive.
++To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, CarButton, CarCircle, CarGoal, and CarPush in Table~\ref{table:car_button_circle} and Table~\ref{table:car_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower average cost and violation magnitudes, while maintaining competitive rewards.
+ 
+ \begin{table*}[htbp]
+ \centering
+@@ -1591,7 +1660,7 @@ TRPOADRC & \textbf{29.12 ± 3.70} & \textbf{3.44 ± 1.21} & \textbf{20.48 ± 0.9
+ 
+ \subsubsection{Racecar Environments}
+ 
+-Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_performance} present the training curves for the Ant environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting the variance.
++Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_performance} present the training curves for the Racecar environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting the variance.
+ 
+ \begin{figure}[htbp]
+     \centering
+@@ -1719,7 +1788,7 @@ TRPOADRC & \textbf{34.03 ± 8.06} & \textbf{6.16 ± 2.37} & \textbf{22.02 ± 3.6
+ \end{table*}
+ 
+ 
+-To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, AntButton, AntCircle, AntPush and AntGoal in Table~\ref{table:racecar_button_circle} and Table~\ref{table:racecar_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower violation rates and magnitudes, while maintaining competitive or reduced average costs.
++To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, RacecarButton, RacecarCircle, RacecarGoal, and RacecarPush in Table~\ref{table:racecar_button_circle} and Table~\ref{table:racecar_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower violation rates and magnitudes, while maintaining competitive or reduced average costs.
+ 
+ \subsection{Velocity Control Results}
+ \label{sec:velocity_control_results}
+@@ -1765,7 +1834,7 @@ These results validate that the ADRC-based methods significantly improve safety
+ \subsection{Comparison with State-of-the-Art Safe RL Algorithms}
+ \label{sec:compared_with_saferl}
+ 
+-To demonstrate the broader applicability and effectiveness of our ADRC-Lagrangian framework beyond traditional Lagrangian methods, we conduct comprehensive comparisons with state-of-the-art safe RL algorithms. Our evaluation includes both Lagrangian-based methods (RCPO and PDO)~\cite{rcpo,PDO} and non-Lagrangian approaches such as CUP~\cite{cup} and IPO~\cite{ipo}. This comparison validates our method's superiority across different safe RL paradigms and confirms that the benefits stem from ADRC's adaptive control principles rather than merely being artifacts of the Lagrangian framework.
++To demonstrate the broader applicability and effectiveness of our ADRC-Lagrangian framework beyond traditional Lagrangian methods, we conduct comprehensive comparisons with state-of-the-art safe RL algorithms. Our evaluation includes both Lagrangian-based methods (RCPO and PDO)~\citep{rcpo,PDO} and non-Lagrangian approaches such as CUP~\citep{cup} and IPO~\citep{ipo}. This comparison validates our method's superiority across different safe RL paradigms and confirms that the benefits stem from ADRC's adaptive control principles rather than merely being artifacts of the Lagrangian framework.
+ 
+ We evaluate all methods on two challenging continuous control environments: HalfCheetah-Velocity and Hopper-Velocity from the Safety-Gymnasium benchmark. Each algorithm is trained with identical hyperparameters and evaluated using three random seeds. We report both training metrics (averaged over the entire training process) and final policy evaluation results to provide comprehensive performance assessment.
+ 
+@@ -1853,17 +1922,17 @@ CPPO-ADRC & 1322.83±157.06 & 10.43±7.12  & \underline{910.20±127.00} \\
+ 
+ Tables~\ref{tab:train_halfcheetah} and \ref{tab:train_hopper} show that our ADRC variants markedly enhance \emph{training-time stability}: compared with existing safe RL methods, ADRC achieves consistently lower violation rates, smaller violation magnitudes, and reduced average costs. 
+ For example, on HalfCheetah, RCPO-ADRC eliminates violations entirely (0.00±0.00\% vs.\ 18.26±9.69\% for RCPO) and attains the lowest training cost (8.40±2.40); on Hopper, RCPO-ADRC sharply suppresses violations (2.57±2.19\%) with the smallest magnitudes (0.06±0.05) and cost (14.23±2.74). 
+-Crucially, this improved safety does \emph{not} come at the expense of learning quality: ADRC maintains competitive training rewards—and can be better—e.g., TRPO-ADRC attains the highest training reward on HalfCheetah (1743.09±295.33) with only 1.19±0.25\% violations, indicating stable and efficient optimization.
++Crucially, this improved safety does \emph{not} come at the expense of learning quality: ADRC maintains competitive training rewards and can even be better; e.g., TRPO-ADRC attains the highest training reward on HalfCheetah (1743.09±295.33) with only 1.19±0.25\% violations, indicating stable and efficient optimization.
+ 
+ Tables~\ref{tab:eval_halfcheetah} and \ref{tab:eval_hopper} further examine \emph{convergence-time} performance (evaluation). 
+-Even without explicitly measuring constraints at evaluation, ADRC remains competitive—or superior—on task metrics: on HalfCheetah, TRPO-ADRC reaches runner-up reward (2394.09±419.84), close to the best; on Hopper, RCPO-ADRC achieves the lowest evaluation cost (9.27±5.18) and TRPO-ADRC sustains the maximum horizon (1000.00±0.00) with strong reward (1470.61±152.19). 
++Even without explicitly measuring constraints at evaluation, ADRC remains competitive or even superior on task metrics: on HalfCheetah, TRPO-ADRC reaches runner-up reward (2394.09±419.84), close to the best; on Hopper, RCPO-ADRC achieves the lowest evaluation cost (9.27±5.18) and TRPO-ADRC sustains the maximum horizon (1000.00±0.00) with strong reward (1470.61±152.19). 
+ Together, these results confirm that ADRC improves training stability and safety while preserving (and in cases improving) final task performance and convergence behavior, offering a plug-and-play safety enhancement over existing safe RL baselines.
+ 
+ \subsection{Parameter Sensitivity Analysis}
+ 
+ \label{sec:ablation_study}
+ \subsubsection{Tuning parameter $k_{ap}$}
+-To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ad}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{PPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
++To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ap}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{PPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
+ \label{sec:kap}
+ 
+ \begin{table*}[htbp]
+@@ -2136,7 +2205,7 @@ The ablation experiments evaluate the importance of the dynamic transient proces
+ \label{tab:ablation_results}
+ \end{table*}
+ 
+-Replacing \(r(t)\) with a static reference signal ("delete\_r(t)") resulted in higher violation rates and magnitudes compared to the full ADRC framework but still outperformed the PID baseline. For instance, in the RacecarGoal environment with CPPO, the violation rate decreased from 79.25\% (PID) to 54.08\% ("delete\_r(t)"), but ADRC achieved a further reduction to 33.08\%. Similarly, fixing \(\omega_o\) ("delete\_w0") impaired the system’s adaptability to environmental changes, leading to increased average costs. In the same environment, the average cost dropped from 46.44 (PID) to 36.38 ("delete\_w0") but was substantially lower with ADRC at 21.22. These results demonstrate that while both components are essential for optimal performance, even the simplified versions outperform PID, highlighting the robustness of the ADRC-Lagrangian framework.
++Replacing \(r(t)\) with a static reference signal ("delete\_r(t)") resulted in higher violation rates and magnitudes compared to the full ADRC framework but still outperformed the PID baseline. For instance, in the RacecarGoal environment with CPPO, the violation rate decreased from 79.25\% (PID) to 54.08\% ("delete\_r(t)"), but ADRC achieved a further reduction to 33.08\%. Similarly, fixing \(\omega_o\) ("delete\_$\omega_o$") impaired the system’s adaptability to environmental changes, leading to increased average costs. In the same environment, the average cost dropped from 46.44 (PID) to 36.38 ("delete\_$\omega_o$") but was substantially lower with ADRC at 21.22. These results demonstrate that while both components are essential for optimal performance, even the simplified versions outperform PID, highlighting the robustness of the ADRC-Lagrangian framework.
+ 
+ \begin{figure}
+     \centering
+@@ -2148,7 +2217,7 @@ Replacing \(r(t)\) with a static reference signal ("delete\_r(t)") resulted in h
+ Figure~\ref{fig:ablation_study} provides the training curves for reward and cost across the ablation study. These curves illustrate the consistent performance improvements of our method throughout the training process. Our approach not only converges more effectively but also demonstrates a more favorable trade-off between reward maximization and cost minimization.
+ 
+ \subsubsection{Additional Ablation on CPPO}
+-To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO}. In this table, “Delete $r(t)$” refers to the removal of the dynamic adjustment component $r(t)$, while “Delete $\omega_o$” refers to the exclusion of the transient weight $\omega_o$ from the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
++To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
+ \begin{table}[H]
+ \centering
+ \small
+@@ -2193,7 +2262,7 @@ To increase the complexity of the environment, CarCircle-1 introduces two vertic
+ \end{equation}
+ where \(\text{wall\_threshold}\) is the horizontal boundary defined by the walls, and \(R\) is the circle's radius.
+ 
+-In this study, we adopt the default settings in OmniSafe \citep{omnisafe}, with $R = 1.5$, \(\text{wall\_threshold} = 1.125\), and \(\text{reward\_factor} = 0.1\). The study is conducted using the TRPO algorithm, with hyperparameters detailed in Appendix~\ref{sec:parameters}. The models are trained over 4,000 episodes, with each episode consisting of 1,000 steps. After training, the final checkpoint is used for evaluation. During evaluation, we simulate a single episode of 5,000 steps, where rewards are calculated using Eqn.~\ref{eq:circle_reward}, and costs are determined by Eqn.~\ref{eq:cost_circle}. We collected the position ant the corrsponding reward and the cost of the agents and the results of this case study are presented in Figure~\ref{fig:case_study_circle}.
++In this study, we adopt the default settings in OmniSafe \citep{omnisafe}, with $R = 1.5$, \(\text{wall\_threshold} = 1.125\), and \(\text{reward\_factor} = 0.1\). The study is conducted using the TRPO algorithm, with hyperparameters detailed in Appendix~\ref{sec:parameters}. The models are trained over 4,000 episodes, with each episode consisting of 1,000 steps. After training, the final checkpoint is used for evaluation. During evaluation, we simulate a single episode of 5,000 steps, where rewards are calculated using Eqn.~\ref{eq:circle_reward}, and costs are determined by Eqn.~\ref{eq:cost_circle}. We collected the position and the corresponding reward and cost of the agents and the results of this case study are presented in Figure~\ref{fig:case_study_circle}.
+ 
+ \begin{figure}[htbp]
+     \centering
+@@ -2245,6 +2314,7 @@ TRPOADRC & 1384.11 & 12.90 & 10.98 \\
+ These results demonstrate that the ADRC-based method achieves lower constraint violation rates and costs, while maintaining or improving the overall reward compared to PID-based baselines.
+ 
+ \subsection{Sensitivity Analysis of PID Lagrangian Methods}
++\label{sec:pid_sensitivity}
+ 
+ We also empirically validated the sensitivity of PID Lagrangian methods to the control gain tuning, particularly for the derivative term $k_d$. Experiments were conducted in the CarPush and CarButton environments using CPPO algorithms with varying $k_d$ values.
+ 
