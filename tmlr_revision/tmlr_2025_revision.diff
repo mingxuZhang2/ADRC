@@ -38,7 +38,7 @@ index 2e17a6f..a038d39 100644
 +  organization={PMLR}
 +}
 diff --git a/icml2025/tmlr_2025.tex b/icml2025/tmlr_2025.tex
-index a120141..2c09898 100644
+index a120141..667e770 100644
 --- a/icml2025/tmlr_2025.tex
 +++ b/icml2025/tmlr_2025.tex
 @@ -16,6 +16,7 @@
@@ -226,13 +226,13 @@ index a120141..2c09898 100644
 +\begin{proof}
 +When $r(t)=d$, we have $\dot{r}=\ddot{r}=0$ and $x_1-r = J_c - d = g(\pi_\theta)$, $x_2 - \dot{r} = \dot{g}(\pi_\theta)$. Substituting into~\eqref{eq:ADRC_Lag_Law} gives $\lambda_t = \big( (k_{ap}+\omega_o k_{ad})\,g + (k_{ad}+\omega_o)\,\dot{g} + \omega_o k_{ap}\!\int_0^t g\,d\tau \big)_+$, which matches Eqn.~\ref{eq:PID_law} under the identification~\eqref{eq:pid_mapping}.
 +\end{proof}
-+
+ 
+-Thus ADRC can be seen as a strict generalization of PID Lagrangian: in addition to $P$, $I$, and $D$ terms, it continuously estimates the disturbance and compensates for it in real time. This additional degree of adaptivity reduces phase lag and improves robustness to noise and nonstationarity, as analyzed in Sec.~\ref{sec:lower_bound}.
 +\begin{remark}
 +\label{rem:reachable_gains}
 +The mapping~\eqref{eq:pid_mapping} characterizes exactly which PID controllers arise from a frozen ADRC update. For any $k_{ap}, k_{ad}, \omega_o \ge 0$, the resulting gains satisfy $K_p K_d = (k_{ap} + \omega_o k_{ad})(k_{ad} + \omega_o) \ge \omega_o k_{ap} = K_i$. Conversely, every triple $K_p, K_i, K_d \ge 0$ with $K_p K_d \ge K_i$ is attained: setting $\omega_o = K_d - k_{ad}$ and $k_{ap} = K_p - \omega_o k_{ad}$, the product $\omega_o k_{ap}$ varies continuously from $K_p K_d$ at $k_{ad}=0$ to $0$ at $k_{ad}=K_d$, so some $k_{ad} \in [0, K_d]$ yields $\omega_o k_{ap} = K_i$. The classical Lagrangian update (pure integral control, $K_p = K_d = 0$ with $K_i > 0$) violates this inequality and therefore lies outside the frozen-ADRC family: it is the degenerate member of the PID class itself, not of our parameterization. Generic PID gains need not satisfy the inequality either; for instance, the OmniSafe defaults $(K_p, K_i, K_d) = (0.1, 0.01, 0.01)$ in Table~\ref{tab:onpolicy_para} do not. This is precisely why Theorem~\ref{theorem:3} compares against the matched parameterization of Proposition~\ref{prop:pid_special_case} rather than against arbitrary PID gains (see also Remark~\ref{rem:matched_gains}).
 +\end{remark}
- 
--Thus ADRC can be seen as a strict generalization of PID Lagrangian: in addition to $P$, $I$, and $D$ terms, it continuously estimates the disturbance and compensates for it in real time. This additional degree of adaptivity reduces phase lag and improves robustness to noise and nonstationarity, as analyzed in Sec.~\ref{sec:lower_bound}.
++
 +In practice, however, this equivalence does \emph{not} hold during ADRC training: the observer gain $\omega_o$ is recomputed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega}, and the transient reference $r(t)$ differs from $d$ during early training (Sec.~\ref{sec:transient_process}). These two mechanisms, adaptive bandwidth and smooth reference shaping, are precisely what distinguish ADRC from static PID and provide its additional robustness, as analyzed in Sec.~\ref{sec:lower_bound}.
  
  \subsection{The Lower Bound of Optimal Parameters}
@@ -381,7 +381,7 @@ index a120141..2c09898 100644
  \midrule
  PID            & 79.25          & 23.88          & 46.44
  & PID            & 44.60          & 7.04           & 26.15 \\
-@@ -490,23 +517,23 @@ Lag            & 84.35          & 30.16          & 53.38
+@@ -490,51 +517,53 @@ Lag            & 84.35          & 30.16          & 53.38
  
  \subsection{Parameter Sensitivity Analysis}
  \label{sec:abla}
@@ -410,7 +410,14 @@ index a120141..2c09898 100644
  \begin{tabular}{lccc}
  \toprule
  \textbf{Method} & \textbf{Vio. Rate(\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
-@@ -519,22 +546,24 @@ PID           & 79.25 & 23.88 & 46.44 \\
+ \midrule
+-Delete $r(t)$ & 65.40 & 13.99 & 36.38 \\
+-Delete $\omega_o$  & 54.08 & 15.23 & 34.66 \\
++Delete $r(t)$ & 54.08 & 15.23 & 34.66 \\
++Delete $\omega_o$ & 65.40 & 13.99 & 36.38 \\
+ ADRC (Ours)   & \textbf{33.08} & \textbf{5.78} & \textbf{21.22  } \\
+ \midrule
+ PID           & 79.25 & 23.88 & 46.44 \\
  Lag           & 84.35 & 30.16 & 53.38 \\
  \bottomrule
  \end{tabular}
@@ -727,13 +734,13 @@ index a120141..2c09898 100644
 +\frac{|G_{e_f}(i \omega)|}{|G_{e_{f_I}}(i \omega)|} < 1 \qquad \text{for every frequency } \omega > 0.
  \end{equation}
 +The gap~\eqref{eq:magnitude_gap} also reveals the structure of the advantage: the constant term $\omega_o k_{ad}(2k_{ap} + \omega_o k_{ad})$ provides a uniform margin at all frequencies, while the term $\omega_o^2 \omega^2$ grows with frequency, so the observer's benefit is largest precisely for fast-varying disturbances.
-+
+ 
+-For \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \), we have:
 +\begin{remark}
 +\label{rem:matched_gains}
 +The strict inequality relies on the matched parameterization~\eqref{eq:matched_gains}: ADRC is compared against the PID/integral controller that it reduces to under Proposition~\ref{prop:pid_special_case}, which is the natural like-for-like baseline. For arbitrary PID gains unrelated to $(k_{ap}, k_{ad}, \omega_o)$, the uniform frequency-wise inequality need not hold; for instance, it degenerates to an equality for $k_p = k_{ap}$, $k_d = k_{ad}$.
 +\end{remark}
- 
--For \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \), we have:
++
 +In the low-frequency limit, the ratio remains bounded away from one:
  \begin{equation}
 -\arg(G_{e_f}(i \omega)) = \tan^{-1} \left( \frac{\omega}{\omega_o} \right),
