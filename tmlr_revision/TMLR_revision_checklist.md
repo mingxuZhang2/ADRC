@@ -29,7 +29,7 @@ Reviewers: **2prG**, **xLb3**, **6wMW**
 ### C4. Proof of Proposition 4 Missing/Unfindable
 - **Raised by**: 2prG
 - [x] **C4.1** Proposition now has explicit conditions: constant omega_o + r(t)=d.
-- [x] **C4.2** Added inline proof with explicit mapping: K_p = k_ap + omega_o k_ad, K_i = omega_o k_ap, K_d = k_ad + omega_o. Also covers Classical Lagrangian as limiting case (k_ap, k_ad → 0).
+- [x] **C4.2** Added inline proof with explicit mapping: K_p = k_ap + omega_o k_ad, K_i = omega_o k_ap, K_d = k_ad + omega_o. The initially added classical-limit claim (k_ap, k_ad → 0) was later found to be incorrect: the reachable PID gains satisfy K_p·K_d ≥ K_i identically, so pure integral control is not attainable even in the limit. Replaced by Remark rem:reachable_gains, which proves the exact characterization (reachable iff K_p·K_d ≥ K_i) and positions the classical update as the degenerate member of the PID family; abstract, introduction, contribution 1, and conclusion wording adjusted to claim only the characterized subfamily.
 - [x] **C4.3** Added paragraph clarifying that the equivalence does NOT hold during actual ADRC training (omega_o is adaptive, r(t) ≠ d), which is precisely the source of ADRC's advantage.
 
 ### C5. Status of Closed-loop Formulation Eq.(11)

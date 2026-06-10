@@ -83,7 +83,7 @@
 \begin{abstract}
 % Safe reinforcement learning (Safe RL) aims to maximize rewards while satisfying cost constraints. Lagrangian-based methods are widely used to address safety concerns, but existing approaches, including PID and classical Lagrangian methods, often suffer from oscillations due to
 % parameter sensitivity and inherent phase lag, leading to frequent safety violations during training. Active Disturbance Rejection Control (ADRC), with its adaptive and robust control capabilities, provides a compelling alternative by effectively managing parameter uncertainties and dynamic system behaviors. Leveraging these advantages, in this paper, we introduce ADRC Lagrangian methods that reduce oscillations and enhance parameters robustness, positioning classical and PID Lagrangian methods as special cases within our framework. Experiments demonstrate that our method reduces safety violations by up to 74\%, constraint violation magnitudes by 89\%, and average costs by 67\%, establishing its effectiveness for Safe RL in complex environments.
-Safe reinforcement learning (Safe RL) seeks to maximize rewards while satisfying safety constraints, typically addressed through Lagrangian-based methods. However, existing approaches, including PID and classical Lagrangian methods, suffer from oscillations and frequent safety violations due to parameter sensitivity and inherent phase lag. To address these limitations, we propose ADRC-Lagrangian methods that leverage Active Disturbance Rejection Control (ADRC) for enhanced robustness and reduced oscillations. Our unified framework encompasses classical and PID Lagrangian methods as special cases while significantly improving safety performance. Extensive experiments demonstrate that our approach reduces violation rates by nearly 50\%, constraint violation magnitudes by up to 86\%, and average costs by up to 52\% relative to Lagrangian baselines, and eliminates violations entirely on several tasks, establishing superior effectiveness for Safe RL in complex environments.
+Safe reinforcement learning (Safe RL) seeks to maximize rewards while satisfying safety constraints, typically addressed through Lagrangian-based methods. However, existing approaches, including PID and classical Lagrangian methods, suffer from oscillations and frequent safety violations due to parameter sensitivity and inherent phase lag. To address these limitations, we propose ADRC-Lagrangian methods that leverage Active Disturbance Rejection Control (ADRC) for enhanced robustness and reduced oscillations. Our unified framework subsumes a broad class of PID Lagrangian updates as frozen-parameter special cases, with the classical update arising as the degenerate integral-only member of the PID family, while significantly improving safety performance. Extensive experiments demonstrate that our approach reduces violation rates by nearly 50\%, constraint violation magnitudes by up to 86\%, and average costs by up to 52\% relative to Lagrangian baselines, and eliminates violations entirely on several tasks, establishing superior effectiveness for Safe RL in complex environments.
 \end{abstract}
 
 
@@ -107,12 +107,12 @@ Classical Lagrangian updates can be interpreted as pure integral controllers on 
 
 To overcome this challenge, we turn to the broader toolbox of \emph{adaptive control}, whose central goal is to maintain stability and performance under unknown and time-varying dynamics. Among the many adaptive strategies, Active Disturbance Rejection Control (ADRC) \citep{han1998adrc,PID_ADRC} is particularly well suited to the Safe RL setting. Unlike classical adaptive methods that often require a parametric model or extensive gain tuning, ADRC treats all uncertainty, including model error, noise, and nonstationarity, as a lumped disturbance, and employs a lightweight observer to estimate and cancel it online. This observer-based design makes ADRC both model-free and robust to changing dynamics, while its reliance only on observable signals (such as cost returns) makes it a natural match for reinforcement learning. In contrast, alternatives such as MRAC \citep{nguyen2018model,mrac_PID} or Lyapunov-based adaptive schemes \citep{parks1966liapunov} typically assume access to richer state information or stronger structural knowledge, which is impractical in high-dimensional RL environments.
 
-Building on this idea, we introduce ADRC Lagrangian methods, which augment the classical dual update with an observer that estimates and cancels the disturbance acting on the constraint return. By combining this observer with a smooth reference trajectory for the cost threshold, our update suppresses transient overshoot while directly compensating for nonstationarity and noise. The resulting method is simple to implement, model-free, and optimizer-agnostic, yet it fundamentally changes the dynamics of constraint regulation: we derive a theoretical lower bound on the observer gain that provides safe defaults across diverse environments, we show that classical and PID Lagrangian updates emerge as strict special cases of our formulation, and we establish through frequency-domain analysis that our approach achieves smaller disturbance-estimation error and reduced phase lag. Empirically, these properties translate into substantial improvements in safety throughout training: on OmniSafe benchmarks our method reduces violation rates by nearly 50\% ($80.94\% \to 40.62\%$), lowers violation magnitudes by up to 86\% ($20.68 \to 2.85$), and decreases average costs by up to 52\% ($43.43 \to 20.65$), all attained by TD3-ADRC against TD3-Lag on CarPush in Table~\ref{table:carpush_racecargoal}, and eliminates violations entirely on several Ant tasks (Appendix~\ref{sec:all_exp}), while maintaining competitive reward performance. These results demonstrate that bringing the ADRC perspective into Safe RL yields both principled theoretical guarantees and significant empirical gains.
+Building on this idea, we introduce ADRC Lagrangian methods, which augment the classical dual update with an observer that estimates and cancels the disturbance acting on the constraint return. By combining this observer with a smooth reference trajectory for the cost threshold, our update suppresses transient overshoot while directly compensating for nonstationarity and noise. The resulting method is simple to implement, model-free, and optimizer-agnostic, yet it fundamentally changes the dynamics of constraint regulation: we derive a theoretical lower bound on the observer gain that provides safe defaults across diverse environments, we show that freezing the adaptive components of our update yields exactly a PID Lagrangian rule and characterize precisely which PID gains arise this way, with the classical integral update as the degenerate member of the PID family, and we establish through frequency-domain analysis that our approach achieves smaller disturbance-estimation error and reduced phase lag. Empirically, these properties translate into substantial improvements in safety throughout training: on OmniSafe benchmarks our method reduces violation rates by nearly 50\% ($80.94\% \to 40.62\%$), lowers violation magnitudes by up to 86\% ($20.68 \to 2.85$), and decreases average costs by up to 52\% ($43.43 \to 20.65$), all attained by TD3-ADRC against TD3-Lag on CarPush in Table~\ref{table:carpush_racecargoal}, and eliminates violations entirely on several Ant tasks (Appendix~\ref{sec:all_exp}), while maintaining competitive reward performance. These results demonstrate that bringing the ADRC perspective into Safe RL yields both principled theoretical guarantees and significant empirical gains.
 
 In conclusion, our main contributions are:
 \begin{itemize}
     \item We are the first to introduce ADRC into Safe RL, dynamically adjusting the Lagrange multiplier to improve constraint satisfaction and training stability.
-    \item We theoretically establish that both PID and classical Lagrangian methods are special cases of our ADRC Lagrangian methods. Moreover, through frequency-domain analysis, we demonstrate that our method significantly reduces phase lag compared to traditional approaches, leading to faster and more stable constraint satisfaction.
+    \item We theoretically establish that, with frozen observer gain and no transient shaping, our ADRC update reduces exactly to a PID Lagrangian rule, and we characterize exactly which PID gains arise in this way; the classical integral update is the degenerate member of the PID family. Moreover, through frequency-domain analysis, we demonstrate that our method significantly reduces phase lag compared to traditional approaches, leading to faster and more stable constraint satisfaction.
     \item Comprehensive experiments validate the effectiveness of our method, showing significant improvements in reducing oscillations during training across diverse benchmarks.
 \end{itemize}
 
@@ -277,11 +277,16 @@ If the observer gain $\omega_o$ is held constant and the transient reference is 
 \label{eq:pid_mapping}
 K_p = k_{ap} + \omega_o k_{ad}, \qquad K_i = \omega_o\, k_{ap}, \qquad K_d = k_{ad} + \omega_o.
 \end{equation}
-Setting $\omega_o = 0$ further recovers a pure PD controller; the classical Lagrangian (pure integral control) corresponds to the limit $k_{ap},k_{ad}\to 0$ with $\omega_o k_{ap}\to K_i$.
+Setting $\omega_o = 0$ further recovers a pure PD controller.
 \end{proposition}
 \begin{proof}
 When $r(t)=d$, we have $\dot{r}=\ddot{r}=0$ and $x_1-r = J_c - d = g(\pi_\theta)$, $x_2 - \dot{r} = \dot{g}(\pi_\theta)$. Substituting into~\eqref{eq:ADRC_Lag_Law} gives $\lambda_t = \big( (k_{ap}+\omega_o k_{ad})\,g + (k_{ad}+\omega_o)\,\dot{g} + \omega_o k_{ap}\!\int_0^t g\,d\tau \big)_+$, which matches Eqn.~\ref{eq:PID_law} under the identification~\eqref{eq:pid_mapping}.
 \end{proof}
+
+\begin{remark}
+\label{rem:reachable_gains}
+The mapping~\eqref{eq:pid_mapping} characterizes exactly which PID controllers arise from a frozen ADRC update. For any $k_{ap}, k_{ad}, \omega_o \ge 0$, the resulting gains satisfy $K_p K_d = (k_{ap} + \omega_o k_{ad})(k_{ad} + \omega_o) \ge \omega_o k_{ap} = K_i$. Conversely, every triple $K_p, K_i, K_d \ge 0$ with $K_p K_d \ge K_i$ is attained: setting $\omega_o = K_d - k_{ad}$ and $k_{ap} = K_p - \omega_o k_{ad}$, the product $\omega_o k_{ap}$ varies continuously from $K_p K_d$ at $k_{ad}=0$ to $0$ at $k_{ad}=K_d$, so some $k_{ad} \in [0, K_d]$ yields $\omega_o k_{ap} = K_i$. The classical Lagrangian update (pure integral control, $K_p = K_d = 0$ with $K_i > 0$) violates this inequality and therefore lies outside the frozen-ADRC family: it is the degenerate member of the PID class itself, not of our parameterization. Generic PID gains need not satisfy the inequality either; for instance, the OmniSafe defaults $(K_p, K_i, K_d) = (0.1, 0.01, 0.01)$ in Table~\ref{tab:onpolicy_para} do not. This is precisely why Theorem~\ref{theorem:3} compares against the matched parameterization of Proposition~\ref{prop:pid_special_case} rather than against arbitrary PID gains (see also Remark~\ref{rem:matched_gains}).
+\end{remark}
 
 In practice, however, this equivalence does \emph{not} hold during ADRC training: the observer gain $\omega_o$ is recomputed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega}, and the transient reference $r(t)$ differs from $d$ during early training (Sec.~\ref{sec:transient_process}). These two mechanisms, adaptive bandwidth and smooth reference shaping, are precisely what distinguish ADRC from static PID and provide its additional robustness, as analyzed in Sec.~\ref{sec:lower_bound}.
 
@@ -335,7 +340,7 @@ We establish the following result:
 
 \begin{theorem}
 \label{theorem:3}
-Suppose $k_{ap}>0$, $k_{ad}>0$, $\omega_o > \omega_o^*$, and let the integral baseline be parameterized by the equivalent gains of Proposition~\ref{prop:pid_special_case}, $(k_p, k_i, k_d) = (k_{ap} + \omega_o k_{ad},\ \omega_o k_{ap},\ k_{ad} + \omega_o)$. Then, for any frequency $\omega$, ADRC Lagrangian achieves uniformly lower disturbance estimation error than integral control:
+Suppose $k_{ap}>0$, $k_{ad}>0$, $\omega_o > \omega_o^*$, and let the integral baseline be parameterized by the equivalent gains of Proposition~\ref{prop:pid_special_case}, $(k_p, k_i, k_d) = (k_{ap} + \omega_o k_{ad},\ \omega_o k_{ap},\ k_{ad} + \omega_o)$. Then, for every frequency $\omega > 0$, ADRC Lagrangian achieves uniformly lower disturbance estimation error than integral control:
 \[
 \frac{|G_{e_f}(i\omega)|}{|G_{e_{f_I}}(i\omega)|} < 1.
 \]
@@ -582,7 +587,7 @@ In this paper, we introduce an effective method to optimize the Lagrangian multi
 First, we model the safe RL learning process as a closed-loop system.
 Next, we introduce ADRC, a robust and innovative controller that estimates and compensates for overall disturbances.
 We consider the current cost as the control objective and design a second-order closed-loop system to regulate this cost, ensuring compliance with the safety constraint.
-Additionally, we employed a reduced-order ESO \citep{PID_ADRC} to estimate the unknown nonlinear function affecting agent costs, revealing that prior approaches, including PID Lagrangian and classic Lagrangian methods, in form, are special cases of our approach.
+Additionally, we employed a reduced-order ESO \citep{PID_ADRC} to estimate the unknown nonlinear function affecting agent costs, and showed that frozen instances of our update law are exactly PID Lagrangian rules, with a precise characterization of the PID gains that arise as special cases of our approach.
 Theoretical proofs and experimental results demonstrate the effectiveness and superiority of our method over existing approaches.
 
 \paragraph{Limitations and future work.}
@@ -857,14 +862,14 @@ and the transfer function for \( E_{f_I}(s) \) can be expressed as:
 E_{f_I}(s) = G_{e_{f_I}}(s) F(s), \quad G_{e_{f_I}}(s) = -\frac{s^3 + k_d s^2 + k_p s}{(s + \omega_o)(s^2 + k_{ad} s + k_{ap})}.
 \label{eq:G_efI}
 \end{equation}
-The overall negative signs in $G_{e_f}$ and $G_{e_{f_I}}$ are an artifact of the convention $e_f = \hat f - f$; they are immaterial for the magnitude comparison below and cancel in the ratio~\eqref{eq:ratio_limit}.
+The overall negative signs in $G_{e_f}$ and $G_{e_{f_I}}$ are an artifact of the convention $e_f = \hat f - f$; they are immaterial for the magnitude comparison below and cancel in the ratio~\eqref{eq:magnitude_ratio}.
 
-The ratio of the squared magnitudes of \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \) is given by:
+For every $\omega > 0$, both transfer functions are nonzero and the common factor $-i\omega/(i\omega+\omega_o)$ cancels, so the ratio of the squared magnitudes of \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \) is given by:
 \begin{equation}
 \frac{|G_{e_f}(i \omega)|^2}{|G_{e_{f_I}}(i \omega)|^2} = \frac{(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2}{(k_p - \omega^2)^2 + k_d^2 \omega^2}.
 \label{eq:magnitude_ratio}
 \end{equation}
-We now show that this ratio is strictly less than one at every frequency. Substituting the matched gains~\eqref{eq:matched_gains} and expanding the two parts of the difference between the denominator and the numerator,
+We now show that this ratio is strictly less than one at every such frequency. Substituting the matched gains~\eqref{eq:matched_gains} and expanding the two parts of the difference between the denominator and the numerator,
 \begin{align}
 (k_p - \omega^2)^2 - (k_{ap} - \omega^2)^2 &= \omega_o k_{ad}\,\big(2k_{ap} + \omega_o k_{ad} - 2\omega^2\big), \\
 \big(k_d^2 - k_{ad}^2\big)\,\omega^2 &= \big(2 k_{ad}\,\omega_o + \omega_o^2\big)\,\omega^2.
@@ -877,7 +882,7 @@ Adding the two lines, the cross terms $\mp\, 2\omega_o k_{ad}\,\omega^2$ cancel,
 \end{equation}
 for all $\omega \ge 0$, since $\omega_o, k_{ap}, k_{ad} > 0$. Hence
 \begin{equation}
-\frac{|G_{e_f}(i \omega)|}{|G_{e_{f_I}}(i \omega)|} < 1 \qquad \text{for every frequency } \omega.
+\frac{|G_{e_f}(i \omega)|}{|G_{e_{f_I}}(i \omega)|} < 1 \qquad \text{for every frequency } \omega > 0.
 \end{equation}
 The gap~\eqref{eq:magnitude_gap} also reveals the structure of the advantage: the constant term $\omega_o k_{ad}(2k_{ap} + \omega_o k_{ad})$ provides a uniform margin at all frequencies, while the term $\omega_o^2 \omega^2$ grows with frequency, so the observer's benefit is largest precisely for fast-varying disturbances.
 
@@ -886,11 +891,12 @@ The gap~\eqref{eq:magnitude_gap} also reveals the structure of the advantage: th
 The strict inequality relies on the matched parameterization~\eqref{eq:matched_gains}: ADRC is compared against the PID/integral controller that it reduces to under Proposition~\ref{prop:pid_special_case}, which is the natural like-for-like baseline. For arbitrary PID gains unrelated to $(k_{ap}, k_{ad}, \omega_o)$, the uniform frequency-wise inequality need not hold; for instance, it degenerates to an equality for $k_p = k_{ap}$, $k_d = k_{ad}$.
 \end{remark}
 
-As \( t \to \infty \), we have:
+In the low-frequency limit, the ratio remains bounded away from one:
 \begin{equation}
-\lim_{t \to \infty} \frac{e_f(t)}{e_{f_I}(t)} = \lim_{s \to 0} \frac{s E_f(s)}{s E_{f_I}(s)} = \frac{k_{ap}}{k_{ap} + \omega_o k_{ad}}.
+\lim_{\omega \to 0} \frac{|G_{e_f}(i\omega)|}{|G_{e_{f_I}}(i\omega)|} = \frac{k_{ap}}{k_{ap} + \omega_o k_{ad}} < 1,
 \label{eq:ratio_limit}
 \end{equation}
+so the advantage does not vanish for slowly varying disturbances.
 
 This completes the first part of this theorem.
 
