@@ -10,6 +10,11 @@ Materials for checking the TMLR revision of *"Enhance the Safety in Reinforcemen
 | `tmlr_2025_revised.tex` | The current revised version (51 pages) |
 | `tmlr_2025_revision.diff` | Unified git diff of the manuscript (`tmlr_2025.tex`) and bibliography (`example_paper.bib`) between the two versions |
 | `TMLR_revision_checklist.md` | The 29-item revision checklist derived from the three TMLR reviewer reports (2prG, xLb3, 6wMW), all items addressed; each diff hunk maps to a checklist item |
+| `reviews/reviewer_8Wf8.md` | Full text of conference reviewer 8Wf8 (weak reject: Theorem 4.2 scope, notation gaps, benchmark breadth) |
+| `reviews/reviewer_Rpsc.md` | Full text of conference reviewer Rpsc (weak accept: disturbance smoothness assumption, parameter-bound practicality) |
+| `reviews/reviewer_yVrh.md` | Full text of conference reviewer yVrh (weak reject: ESO/DOB novelty, computational overhead) |
+
+Note: the `reviews/` folder contains the verbatim reviews from a separate conference submission of this work (Submission11966); they overlap heavily with the TMLR concerns and are included as additional checking context. The TMLR reviews themselves (reviewers 2prG, xLb3, 6wMW) are preserved item-by-item in `TMLR_revision_checklist.md`, which quotes each concern alongside its resolution.
 
 ## Summary of major changes
 
