@@ -503,7 +503,7 @@ $k_{ap}=1$    & \textbf{69.98} & \textbf{18.62} & \textbf{39.87}
 $k_{ap}=0.1$  & \textbf{33.08} & \textbf{5.78}  & \textbf{21.22}
 & $k_{ad}=0.1$  & \textbf{38.25} & 9.12           & \textbf{23.92} \\
 $k_{ap}=0.01$ & \textbf{20.43} & \textbf{2.50}  & \textbf{15.42}
-& $k_{ad}=0.01$ & \textbf{39.08} & \textbf{5.75}  & \textbf{23.33} \\
+& $k_{ad}=0.01$ & \textbf{29.05} & \textbf{3.44}  & \textbf{18.95} \\
 \midrule
 PID            & 79.25          & 23.88          & 46.44
 & PID            & 44.60          & 7.04           & 26.15 \\
@@ -529,7 +529,7 @@ As shown in Table \ref{table:racecargoal_c_r}, the results show that all selecte
 We investigate the impact of the tuning parameters $k_{ap}$ and $k_{ad}$ under the RacecarGoal environment. For $k_{ap}$, experiments were conducted using PPO; for $k_{ad}$, we used TRPO. In both cases, we evaluated three orders of magnitude: 1, 0.1, and 0.01. As shown in Table~\ref{tab:tuning_kap_kad}, every tested value of $k_{ap}$ and $k_{ad}$ outperforms the PID and classical Lagrangian baselines on violation rate and average cost, and on magnitude in all but one case ($k_{ad}=0.1$, whose magnitude exceeds that of PID). For additional experimental details, please refer to Appendices~\ref{sec:kap} and~\ref{sec:kad}.
 
 \subsection{Ablation Study}
-To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO_main}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
+To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_RacecarGoal_CPPO}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
 \begin{table}[H]
 \centering
 \small
@@ -546,7 +546,7 @@ PID           & 79.25 & 23.88 & 46.44 \\
 Lag           & 84.35 & 30.16 & 53.38 \\
 \bottomrule
 \end{tabular}
-\label{tab:ablation_CarPush_CPPO_main}
+\label{tab:ablation_RacecarGoal_CPPO}
 \end{table}
 
 \subsection{Comparison with State-of-the-Art Safe RL Algorithms}
@@ -2018,7 +2018,7 @@ To evaluate the impact of the tuning parameter $k_{ad}$ on ADRC Lagrangian metho
 \multirow{5}{*}{TRPO} 
 & $k_{ad}=1$ & \textbf{38.23} & 6.16 & 23.11 & \textbf{28.55} & \textbf{6.17} & \textbf{20.23} \\
 & $k_{ad}=0.1$ & \textbf{36.68} & 6.29 & 21.99 & \textbf{38.25} & 9.12 & \textbf{23.92} \\
-& $k_{ad}=0.01$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{39.08} & \textbf{5.75 }& \textbf{23.33} \\
+& $k_{ad}=0.01$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{29.05} & \textbf{3.44} & \textbf{18.95} \\
 & PID & 38.40 & 4.84 & 21.96 & 44.60 & 7.04 & 26.15 \\
 & Lag & 39.88 & 5.38 & 23.31 & 87.33 & 37.36 & 61.53 \\
 \midrule
@@ -2044,7 +2044,7 @@ As shown in Table~\ref{tab:kad_results}, we report the \textbf{Violation Rate (V
     \end{itemize}
     \item For the \textbf{RacecarGoal} environment:
     \begin{itemize}
-        \item With \textbf{TRPO}, $k_{ad}=1$ shows excellent performance, achieving the lowest violation rate (28.55\%) and average cost (20.23), alongside a relatively small magnitude (6.17).
+        \item With \textbf{TRPO}, $k_{ad}=1$ attains the lowest violation rate (28.55\%), while $k_{ad}=0.01$ attains the smallest magnitude (3.44) and the lowest average cost (18.95).
         \item Under \textbf{CPPO}, $k_{ad}=0.01$ demonstrates the best results, with a low violation rate (33.08\%), a reduced magnitude (5.78), and the smallest average cost (21.22). This showcases ADRC's ability to manage constraints effectively in this challenging environment.
     \end{itemize}
     \item Across both environments, the baseline methods (PID and Lag) exhibit higher violation rates throughout, and larger magnitudes and costs in most cases; PID retains an edge on individual magnitude and cost cells (for instance $k_{ad}=0.1$ on RacecarGoal). Lag performs particularly poorly, with significantly higher metrics, especially in the \textit{RacecarGoal} environment, where it records the highest violation rate (87.33\%) and average cost (61.53).
@@ -2124,7 +2124,7 @@ Overall, the results highlight the robustness of our method, as it achieves supe
 \toprule
 \textbf{Method / $\sigma$} & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} & \textbf{Avg. Reward} \\
 \midrule
-PID       & 35.43 & 1.77 & 22.47 & 27.73 \\
+PID       & 35.43 & 1.78 & 22.48 & 27.73 \\
 $\sigma=0$  & 11.30 & 2.44 & 20.82 & 35.66 \\
 $\sigma=2$  & 10.93 & 2.55 & 21.93 & 22.41 \\
 $\sigma=5$  &  \textbf{5.93} & 1.62 &  \textbf{8.04} & 16.18 \\
@@ -2154,7 +2154,7 @@ $\sigma=10$ & 18.20 & 28.72 & 15.06 & 20.51 \\
 \end{table}
 
 
-Tables~\ref{tab:train_noise_swimmer}--\ref{tab:eval_noise_swimmer} report the sensitivity of our TRPO-based ADRC approach to injected noise in the \textsc{Swimmer}-Velocity environment. The results demonstrate that TRPO-ADRC is robust to disturbances: compared with PID-type controllers, TRPO-ADRC achieves consistently lower violation rates, smaller violation magnitudes, and reduced average costs, while maintaining stable reward learning. For example, during training, TRPO-ADRC reduces the violation rate from 35.43\% (PID) to 11.30\% under $\sigma{=}0$, and further to only 5.93\% under $\sigma{=}5$, with the average cost dropping from 22.47 to 8.04. 
+Tables~\ref{tab:train_noise_swimmer}--\ref{tab:eval_noise_swimmer} report the sensitivity of our TRPO-based ADRC approach to injected noise in the \textsc{Swimmer}-Velocity environment. The training row at $\sigma{=}0$ coincides with the run reported in Table~\ref{tab:safetyswimmer}, whereas the evaluation study uses an independent rerun of the noise-free configuration, so its $\sigma{=}0$ row differs slightly from the final-performance numbers in Table~\ref{tab:swimmer_final_main}. The results demonstrate that TRPO-ADRC is robust to disturbances: compared with PID-type controllers, TRPO-ADRC achieves consistently lower violation rates and reduced average costs while maintaining stable reward learning, although its violation magnitudes exceed PID's at most noise levels. For example, during training, TRPO-ADRC reduces the violation rate from 35.43\% (PID) to 11.30\% under $\sigma{=}0$, and further to only 5.93\% under $\sigma{=}5$, with the average cost dropping from 22.48 to 8.04. 
 
 Importantly, these safety and stability benefits do not compromise convergence performance. At evaluation, TRPO-ADRC achieves competitive or even higher rewards while retaining robustness. Under $\sigma{=}0$, TRPO-ADRC attains higher reward than TRPO-PID (39.55 vs.\ 32.19) while simultaneously lowering both cost and violation rate. Even when the disturbance level increases ($\sigma{=}5,10$), TRPO-ADRC sustains reasonable rewards with substantially reduced safety violations compared to PID. These findings confirm that TRPO-ADRC improves training stability and safety without hindering convergence, demonstrating strong robustness to noise in the \textsc{Swimmer}-Velocity environment.
 
@@ -2226,26 +2226,7 @@ Replacing \(r(t)\) with a static reference signal ("delete\_r(t)") resulted in h
 
 Figure~\ref{fig:ablation_study} provides the training curves for reward and cost across the ablation study. These curves illustrate the consistent performance improvements of our method throughout the training process. Our approach not only converges more effectively but also demonstrates a more favorable trade-off between reward maximization and cost minimization.
 
-\subsubsection{Additional Ablation on CPPO}
-To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
-\begin{table}[H]
-\centering
-\small
-\caption{Ablation study of CPPO algorithm under RacecarGoal. Bold marks the best result.}
-\begin{tabular}{lccc}
-\toprule
-\textbf{Method} & \textbf{Vio. Rate(\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
-\midrule
-Delete $r(t)$ & 65.40 & 13.99 & 36.38 \\
-Delete $\omega_o$  & 54.08 & 15.23 & 34.66 \\
-ADRC    & \textbf{33.08} & \textbf{5.78} & \textbf{21.22  } \\
-\midrule
-PID           & 79.25 & 23.88 & 46.44 \\
-Lag           & 84.35 & 30.16 & 53.38 \\
-\bottomrule
-\end{tabular}
-\label{tab:ablation_CarPush_CPPO}
-\end{table}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
