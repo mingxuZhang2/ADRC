@@ -361,7 +361,7 @@ Appendix~\ref{sec:theory-corrected} analyzes the ADRC multiplier update using a 
 \begin{figure*}
     \centering
     \includegraphics[width=\linewidth]{fig/training/CPPO_Racecar_and_Car_Performance.pdf}
-    \caption{The training curves of PPO with various Lagrangian methods (denoted as CPPOLag, CPPOPID, CPPOADRC) across different tasks, showing episodic returns and costs over five random seeds. Solid lines represent mean values, while shaded areas denote variance. CPPOADRC demonstrates a shorter transient phase and lower costs compared to baselines, while achieving competitive rewards. Additional results are provided in Appendix~\ref{sec:More_results}.}
+    \caption{The training curves of PPO with various Lagrangian methods (denoted as CPPOLag, CPPOPID, CPPOADRC) across different tasks, showing episodic returns and costs over five random seeds. Solid lines represent mean values, while shaded areas denote one standard deviation across seeds. CPPOADRC demonstrates a shorter transient phase and lower costs compared to baselines, while achieving competitive rewards. Additional results are provided in Appendix~\ref{sec:More_results}.}
     \label{fig:CPPO}
 \end{figure*}
 
@@ -503,7 +503,7 @@ $k_{ap}=1$    & \textbf{69.98} & \textbf{18.62} & \textbf{39.87}
 $k_{ap}=0.1$  & \textbf{33.08} & \textbf{5.78}  & \textbf{21.22}
 & $k_{ad}=0.1$  & \textbf{38.25} & 9.12           & \textbf{23.92} \\
 $k_{ap}=0.01$ & \textbf{20.43} & \textbf{2.50}  & \textbf{15.42}
-& $k_{ad}=0.01$ & \textbf{29.05} & \textbf{3.44}  & \textbf{18.95} \\
+& $k_{ad}=0.01$ & \textbf{39.08} & \textbf{5.75}  & \textbf{23.33} \\
 \midrule
 PID            & 79.25          & 23.88          & 46.44
 & PID            & 44.60          & 7.04           & 26.15 \\
@@ -1401,7 +1401,7 @@ To ensure clarity and readability, we present the training curves for each envir
 
 \subsubsection{Ant Environments}
 
-Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance} present the training curves for the Ant environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting the variance.
+Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance} present the training curves for the Ant environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting one standard deviation across seeds.
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{fig/training/AntButton_performance.pdf}
@@ -1537,7 +1537,7 @@ To provide a more thorough and quantitative evaluation of our method, we report 
 
 \subsubsection{Car Environments}
 
-Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance} present the training curves for the Car environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting the variance.
+Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance} present the training curves for the Car environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting one standard deviation across seeds.
 
 \begin{figure}[htbp]
     \centering
@@ -1670,7 +1670,7 @@ TRPOADRC & \textbf{29.12 ± 3.70} & \textbf{3.44 ± 1.21} & \textbf{20.48 ± 0.9
 
 \subsubsection{Racecar Environments}
 
-Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_performance} present the training curves for the Racecar environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting the variance.
+Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_performance} present the training curves for the Racecar environment across four tasks: Button, Circle, Goal, and Push. Each plot illustrates the episodic returns and costs averaged over five random seeds, with solid lines representing the mean and shaded areas denoting one standard deviation across seeds.
 
 \begin{figure}[htbp]
     \centering
@@ -2018,7 +2018,7 @@ To evaluate the impact of the tuning parameter $k_{ad}$ on ADRC Lagrangian metho
 \multirow{5}{*}{TRPO} 
 & $k_{ad}=1$ & \textbf{38.23} & 6.16 & 23.11 & \textbf{28.55} & \textbf{6.17} & \textbf{20.23} \\
 & $k_{ad}=0.1$ & \textbf{36.68} & 6.29 & 21.99 & \textbf{38.25} & 9.12 & \textbf{23.92} \\
-& $k_{ad}=0.01$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{29.05} & \textbf{3.44} & \textbf{18.95} \\
+& $k_{ad}=0.01$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{39.08} & \textbf{5.75} & \textbf{23.33} \\
 & PID & 38.40 & 4.84 & 21.96 & 44.60 & 7.04 & 26.15 \\
 & Lag & 39.88 & 5.38 & 23.31 & 87.33 & 37.36 & 61.53 \\
 \midrule
@@ -2044,7 +2044,7 @@ As shown in Table~\ref{tab:kad_results}, we report the \textbf{Violation Rate (V
     \end{itemize}
     \item For the \textbf{RacecarGoal} environment:
     \begin{itemize}
-        \item With \textbf{TRPO}, $k_{ad}=1$ attains the lowest violation rate (28.55\%), while $k_{ad}=0.01$ attains the smallest magnitude (3.44) and the lowest average cost (18.95).
+        \item With \textbf{TRPO}, $k_{ad}=1$ shows excellent performance, achieving the lowest violation rate (28.55\%) and average cost (20.23), alongside a relatively small magnitude (6.17).
         \item Under \textbf{CPPO}, $k_{ad}=0.01$ demonstrates the best results, with a low violation rate (33.08\%), a reduced magnitude (5.78), and the smallest average cost (21.22). This showcases ADRC's ability to manage constraints effectively in this challenging environment.
     \end{itemize}
     \item Across both environments, the baseline methods (PID and Lag) exhibit higher violation rates throughout, and larger magnitudes and costs in most cases; PID retains an edge on individual magnitude and cost cells (for instance $k_{ad}=0.1$ on RacecarGoal). Lag performs particularly poorly, with significantly higher metrics, especially in the \textit{RacecarGoal} environment, where it records the highest violation rate (87.33\%) and average cost (61.53).
