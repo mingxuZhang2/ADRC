@@ -48,7 +48,7 @@
 % Todonotes is useful during development; simply uncomment the next line
 %    and comment out the line below the next line to turn off comments
 %\usepackage[disable,textsize=tiny]{todonotes}
-\usepackage[textsize=tiny]{todonotes}
+\usepackage[disable,textsize=tiny]{todonotes}
 
 
 \title{Enhance the Safety in Reinforcement Learning by ADRC Lagrangian Methods}
@@ -272,7 +272,7 @@ where $(\cdot)_+ = \max(0, \cdot)$ projects the multiplier onto the nonnegative 
 
 \begin{proposition}
 \label{prop:pid_special_case}
-If the observer gain $\omega_o$ is held constant and the transient reference is set to $r(t)=d$ (i.e., no transient shaping), then the ADRC update~\eqref{eq:ADRC_Lag_Law} reduces exactly to the PID rule in Eqn.~\ref{eq:PID_law} under the mapping
+If the observer gain $\omega_o$ is held constant and the transient reference is set to $r(t)=d$ (i.e., no transient shaping), then the ADRC update~\eqref{eq:ADRC_Lag_Law} reduces to the PID rule in Eqn.~\ref{eq:PID_law}, up to the initialization of the observer state, under the mapping
 \begin{equation}
 \label{eq:pid_mapping}
 K_p = k_{ap} + \omega_o k_{ad}, \qquad K_i = \omega_o\, k_{ap}, \qquad K_d = k_{ad} + \omega_o.
@@ -389,7 +389,7 @@ which tempers the effect of $\lambda$ while preserving constraint enforcement. T
 \begin{table*}[t]
 \centering
 \small
-\caption{The proportion of constraint violations during training, the average violation magnitude, and the average cost for various algorithms. Our ADRC method consistently outperforms others. Values are mean $\pm$ standard deviation over five random seeds.}
+\caption{The proportion of constraint violations during training, the average violation magnitude, and the average cost for various algorithms. Our ADRC method consistently outperforms others; bold marks the best result in each column. Values are mean $\pm$ standard deviation over five random seeds.}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
 \toprule
@@ -424,7 +424,7 @@ TRPOADRC & \textbf{29.11 ± 3.70} & \textbf{3.44 ± 1.21} & \textbf{20.48 ± 0.9
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Performance comparison under RacecarGoal for TRPO and PPO with different $c_r$ values.}
+\caption{Performance comparison under RacecarGoal for TRPO and PPO with different $c_r$ values. Bold marks results that improve on the PID baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc|ccc@{}}
 \toprule
@@ -471,7 +471,7 @@ We use OmniSafe \citep{omnisafe} for our experiments, which provides a comprehen
 We utilize two categories of algorithms that have been implemented in Omnisafe: on-policy methods (PPO, TRPO) and off-policy methods (DDPG, TD3). We use the classical Lagrangian method and the PID Lagrangian method as baselines.
 
 \paragraph{Hyperparameter Protocol}
-To ensure a fair comparison, all methods share the same RL backbone hyperparameters taken directly from the official OmniSafe repository defaults without any method-specific tuning. For Lagrangian-specific parameters, our ADRC method directly inherits the OmniSafe default PID gains as $k_{ap}$ and $k_{ad}$; the only additional parameter is the observer gain $\omega_o$, which is computed adaptively via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned. ADRC therefore requires \emph{less} manual tuning effort than PID, not more. No additional hyperparameter search was performed for any method; the full parameter table is provided in Appendix~\ref{sec:parameters}. Section~\ref{sec:abla} further shows that ADRC consistently outperforms baselines across three orders of magnitude of $(k_{ap}, k_{ad}, c_r)$, while Appendix~\ref{sec:pid_sensitivity} demonstrates that PID performance is highly sensitive to gain selection under the same conditions.
+To ensure a fair comparison, all methods share the same RL backbone hyperparameters taken directly from the official OmniSafe repository defaults without any method-specific tuning. For Lagrangian-specific parameters, our ADRC method directly inherits the OmniSafe default PID gains as $k_{ap}$ and $k_{ad}$; the additional parameters are the observer gain $\omega_o$, which is computed adaptively via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned, and the transient-process parameter $c_r$, which is fixed to $0.1$ in all main experiments (Sec.~\ref{sec:tun_c_r} shows robustness over $c_r \in [0.05, 0.25]$). ADRC therefore requires no more manual tuning effort than PID. No additional hyperparameter search was performed for any method; the full parameter table is provided in Appendix~\ref{sec:parameters}. Section~\ref{sec:abla} further shows that ADRC consistently outperforms baselines across three orders of magnitude of $(k_{ap}, k_{ad}, c_r)$, while Appendix~\ref{sec:pid_sensitivity} demonstrates that PID performance is highly sensitive to gain selection under the same conditions.
 
 
 
@@ -517,23 +517,23 @@ Lag            & 84.35          & 30.16          & 53.38
 
 \subsection{Parameter Sensitivity Analysis}
 \label{sec:abla}
-To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r}, we test the control gain $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
+To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r} and the control gains $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
 \subsubsection{Tuning Parameter $c_r$}
 \label{sec:tun_c_r}
-We selected five different values for $c_r$ and conducted the experiments using TRPO under the RacecarGoal benchmarks. 
+We selected five different values for $c_r$ and conducted the experiments using TRPO and PPO under the RacecarGoal benchmark. 
 As shown in Table \ref{table:racecargoal_c_r}, the results show that all selected values of the parameter $c_r$ outperform the baseline, demonstrating robustness to parameter variations. More experimental results can be found at Appendix \ref{sec:appendix_tuning_c_r}.
 
 
 \subsubsection{Tuning Parameters $k_{ap}$ and $k_{ad}$}
 \label{sec:tun_kap_kad}
-We investigate the impact of the tuning parameters $k_{ap}$ and $k_{ad}$ under the RacecarGoal environment. For $k_{ap}$, experiments were conducted using PPO; for $k_{ad}$, we used TRPO. In both cases, we evaluated three orders of magnitude: 1, 0.1, and 0.01. As shown in Table~\ref{tab:tuning_kap_kad}, the results demonstrate that all tested values of $k_{ap}$ and $k_{ad}$ significantly outperform existing methods, including the PID method, the Lagrangian method, and the Classical Lagrangian method. For additional experimental details, please refer to Appendices~\ref{sec:kap} and~\ref{sec:kad}.
+We investigate the impact of the tuning parameters $k_{ap}$ and $k_{ad}$ under the RacecarGoal environment. For $k_{ap}$, experiments were conducted using PPO; for $k_{ad}$, we used TRPO. In both cases, we evaluated three orders of magnitude: 1, 0.1, and 0.01. As shown in Table~\ref{tab:tuning_kap_kad}, every tested value of $k_{ap}$ and $k_{ad}$ outperforms the PID and classical Lagrangian baselines on violation rate and average cost, and on magnitude in all but one case ($k_{ad}=0.1$, whose magnitude exceeds that of PID). For additional experimental details, please refer to Appendices~\ref{sec:kap} and~\ref{sec:kad}.
 
 \subsection{Ablation Study}
 To evaluate the effectiveness of our proposed dynamic parameter adjustment and transient process, we conducted ablation studies, with results summarized in Table~\ref{tab:ablation_CarPush_CPPO_main}. In this table, “Delete $r(t)$” refers to the removal of the transient reference trajectory $r(t)$ (the multiplier then tracks the constant threshold $d$ directly), while “Delete $\omega_o$” refers to disabling the adaptive observer gain $\omega_o$ in the algorithm. The results show that removing either component results in a clear performance degradation in terms of violation rate, violation magnitude, and average cost. However, even with these removals, the performance of our approach remains superior to the baseline PID method, demonstrating the robustness of our framework. Additionally, the complete ADRC method achieves the best results across all metrics, further highlighting the significance of combining both $r(t)$ and $\omega_o$ in achieving optimal performance. For further details and results, please refer to Appendix~\ref{sec:ablation_in_appendix}.
 \begin{table}[H]
 \centering
 \small
-\caption{Ablation study of CPPO algorithm under RacecarGoal.}
+\caption{Ablation study of CPPO algorithm under RacecarGoal. Bold marks the best result.}
 \begin{tabular}{lccc}
 \toprule
 \textbf{Method} & \textbf{Vio. Rate(\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
@@ -562,7 +562,7 @@ To assess the final performance of the trained policies rather than intermediate
 
 \begin{table}[h]
 \centering
-\caption{Final performance on the Swimmer environment.}
+\caption{Final performance on the Swimmer environment. Bold marks the better value between PID and ADRC for each algorithm.}
 \label{tab:swimmer_final_main}
 \begin{tabular}{lccc}
 \toprule
@@ -641,14 +641,14 @@ First, we solve the associated homogeneous equation:
 \ddot{r} + 2c_r \dot{r} + c_r^2 r = 0.
 \label{eq:homogeneous_ode}
 \end{equation}
-Assuming a solution of the form \( r_h(t) = e^{\lambda t} \) and substituting into Eqn.~\ref{eq:homogeneous_ode}, we obtain the characteristic equation:
+Assuming a solution of the form \( r_h(t) = e^{\mu t} \) and substituting into Eqn.~\ref{eq:homogeneous_ode}, we obtain the characteristic equation:
 \begin{equation}
-\lambda^2 + 2c_r \lambda + c_r^2 = 0.
+\mu^2 + 2c_r \mu + c_r^2 = 0.
 \label{eq:characteristic_eq}
 \end{equation}
-Solving for \( \lambda \) yields:
+Solving for \( \mu \) yields:
 \begin{equation}
-\lambda = -c_r.
+\mu = -c_r.
 \label{eq:lambda_solution}
 \end{equation}
 Thus, the general solution for the homogeneous equation is:
@@ -722,7 +722,7 @@ Simplify further:
 \label{eq:dot_f_final}
 \end{equation}
 
-Integrating Eqn.~\ref{eq:dot_f_final}, we have:
+Integrating Eqn.~\ref{eq:dot_f_final} and absorbing the constant of integration into the observer initialization $\hat{f}(0)$, we have:
 \begin{equation}
 \hat{f}=\omega_ok_{ad}(x_1-r)+\omega_o(x_2-\dot{r})+\omega_ok_{ap}\int_0^t(x_1(\tau)-r(\tau))d\tau.
 \label{eq:f_integrated}
@@ -959,7 +959,7 @@ Accordingly, we analyze the sign-normalized relative-degree-2 surrogate channel
 \dot x_2(t)= f(t)\;-\;\lambda(t),
 \end{equation}
 where $f(t)$ lumps all unmodeled effects (policy nonstationarity, approximation error of the abstraction, and sampling effects).
-Eq.~\eqref{eq:surrogate-channel} is a local abstraction of the primal-dual interaction; it is \emph{not} a physical model of the environment.
+Eqn.~\eqref{eq:surrogate-channel} is a local abstraction of the primal-dual interaction; it is \emph{not} a physical model of the environment.
 
 \paragraph{Reference tracking and ADRC law.}
 Let $r(t)$ be the critically damped reference trajectory from Sec.~\ref{sec:transient_process}, converging to $d$ (or $d-\varepsilon$ for a margin variant).
@@ -1187,7 +1187,7 @@ This section outlines the details of the proposed method through the pseudo-code
 \small % 使用小字号
 \caption{ADRC-Controlled Lagrange Multiplier}\label{alg:ADRC_Multipliers}
 \begin{algorithmic}[1]
-\Require Chosen parameters $k_{ap}, k_{ad} \geq 0$
+\Require Chosen parameters $k_{ap}, k_{ad} > 0$
 \State Integral: $I \gets 0$
 \State Previous Cost: $J_{C, \text{prev}} \gets 0$
 \Repeat\hspace{0.1cm}at each iteration \( t \)
@@ -1200,10 +1200,12 @@ This section outlines the details of the proposed method through the pseudo-code
     \State $K_D \gets \omega_o +k_{ad}$
     \State $\lambda \gets (K_P \Delta + K_I I + K_D \partial-\ddot{r})_+$
     \State $J_{C, \text{prev}} \gets J_C$
-    \State \Return $\lambda$ for the current policy update
+    \State Apply $\lambda$ to the current policy update
 \Until{training terminates}
 \end{algorithmic}
 \end{algorithm}
+
+Two conventions in Algorithm~\ref{alg:ADRC_Multipliers} follow the standard PID Lagrangian implementation \citep{pidlagrange}: the derivative term $\partial$ and the integrator $I$ are each clipped at zero, in addition to the final projection of $\lambda$. These one-sided truncations are an implementation-level deviation from Eqn.~\ref{eq:ADRC_Lag_Law}, which projects only the overall multiplier; they act only when the cost decreases faster than the reference, and the analysis in Sec.~\ref{sec:lower_bound} and Appendix~\ref{appendix:projection} is carried out on the unprojected law.
 
 \subsection{Hyper-parameters}
 \label{sec:parameters}
@@ -1221,6 +1223,8 @@ For the on-policy algorithms TRPO and PPO, we adopt the default parameters provi
 $k_p(k_{ap})$                                 & 0.1           & 0.1          & -            \\
 $k_i$                & -             & 0.01         & 0.035        \\
 $k_d(k_{ad})$                                & 0.01          & 0.01         & -            \\
+$c_r$                              & 0.1           & -            & -            \\
+$\omega_o$                         & adaptive (Eqn.~\ref{eq:lower_bound_of_omega}) & - & - \\
 Delay                              & 10            & 10           & -            \\
 EMA $\alpha$ (Proportional Term)   & 0.95          & 0.95         & -            \\
 EMA $\alpha$ (Derivative Term)     & 0.95          & 0.95         & -            \\
@@ -1252,7 +1256,7 @@ Max Gradient Norm                  & 40.0          & 40.0         & 40.0        
 To comprehensively evaluate the effectiveness of our proposed ADRC method, we compare it against four well-established reinforcement learning algorithms. These include two off-policy algorithms, TD3 and DDPG, as well as two on-policy algorithms, PPO and TRPO. These algorithms were chosen due to their widespread adoption and proven performance across various RL tasks, providing a robust foundation for benchmarking.
 
 \paragraph{Fair comparison protocol.}
-All methods (Classical Lagrangian, PID Lagrangian, and our ADRC Lagrangian) are evaluated under the same RL backbone hyperparameters taken directly from the official OmniSafe repository\footnote{\url{https://github.com/PKU-Alignment/omnisafe}} without any method-specific tuning. For Lagrangian-specific parameters, the PID and Classical Lagrangian baselines use OmniSafe's official default gains. Our ADRC method directly inherits the OmniSafe PID defaults by setting $k_{ap}=k_p$ and $k_{ad}=k_d$; the only additional parameter is the observer gain $\omega_o$, which is computed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned. ADRC therefore requires \emph{less} manual tuning effort than PID (which additionally needs $k_i$). Table~\ref{tab:onpolicy_para} lists all shared and method-specific parameters.
+All methods (Classical Lagrangian, PID Lagrangian, and our ADRC Lagrangian) are evaluated under the same RL backbone hyperparameters taken directly from the official OmniSafe repository\footnote{\url{https://github.com/PKU-Alignment/omnisafe}} without any method-specific tuning. For Lagrangian-specific parameters, the PID and Classical Lagrangian baselines use OmniSafe's official default gains. Our ADRC method directly inherits the OmniSafe PID defaults by setting $k_{ap}=k_p$ and $k_{ad}=k_d$; the additional parameters are the observer gain $\omega_o$, computed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega} rather than manually tuned, and the transient-process parameter $c_r$, fixed to $0.1$. ADRC therefore requires no more manual tuning effort than PID (which additionally needs $k_i$). Table~\ref{tab:onpolicy_para} lists all shared and method-specific parameters.
 
 \emph{No additional hyperparameter search was performed for any method.} This protocol ensures that performance differences stem from the algorithmic design rather than from unequal tuning effort. Section~\ref{sec:abla} in the main text further demonstrates that ADRC outperforms all baselines across three orders of magnitude of $k_{ap}$, $k_{ad}$, and $c_r$, while Section~\ref{sec:pid_sensitivity} shows that PID Lagrangian performance degrades substantially under different $k_d$ values, highlighting the tuning sensitivity that ADRC's adaptive observer avoids.
 
@@ -1418,7 +1422,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance} 
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on AntButton and AntCircle.}
+\caption{Comparison of violation rate, magnitude, and average cost on AntButton and AntCircle. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
@@ -1485,7 +1489,7 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{4.15 ± 0.58}
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on AntGoal and AntPush.}
+\caption{Comparison of violation rate, magnitude, and average cost on AntGoal and AntPush. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
@@ -1529,7 +1533,7 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{2.70 ± 0.69}
 \label{table:ant_goal_push}
 \end{table*}
 
-To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, AntButton, AntCircle, AntPush and AntGoal in Table~\ref{table:ant_button_circle} and Table~\ref{table:ant_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower violation rates and magnitudes, while maintaining competitive or reduced average costs. These results, validated across four RL algorithms (TRPO, PPO, DDPG, TD3), demonstrate the effectiveness and robustness of ADRC in handling constraint-aware reinforcement learning tasks.
+To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, AntButton, AntCircle, AntPush and AntGoal in Table~\ref{table:ant_button_circle} and Table~\ref{table:ant_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across these experiments, our ADRC method outperforms or matches the baseline approaches (PID and Lagrange) in 83 of 96 pairwise comparisons (four environments, four RL algorithms, three metrics, two baselines). The exceptions concentrate on AntCircle and AntPush, where all methods already attain violation rates below 1\% and the remaining differences amount to fractions of a cost unit. These results, validated across four RL algorithms (TRPO, PPO, DDPG, TD3), demonstrate the effectiveness and robustness of ADRC in handling constraint-aware reinforcement learning tasks.
 
 \subsubsection{Car Environments}
 
@@ -1548,12 +1552,12 @@ Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance} 
     \label{fig:carcircle_performance}
 \end{figure}
 
-To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, CarButton, CarCircle, CarGoal, and CarPush in Table~\ref{table:car_button_circle} and Table~\ref{table:car_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower average cost and violation magnitudes, while maintaining competitive rewards.
+To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, CarButton, CarCircle, CarGoal, and CarPush in Table~\ref{table:car_button_circle} and Table~\ref{table:car_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across these experiments, our ADRC method outperforms or matches the baseline approaches (PID and Lagrange) in 90 of 96 pairwise comparisons. The exceptions are the violation rate under the off-policy algorithms on CarButton (where all methods saturate near 100\%) and on CarCircle, together with two CarButton DDPG cells in which ADRC trails the classical Lagrangian by less than one unit.
 
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on CarButton and CarCircle.}
+\caption{Comparison of violation rate, magnitude, and average cost on CarButton and CarCircle. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
 
@@ -1583,8 +1587,8 @@ TD3Lag   & 99.97 ± 0.04 & 62.20 ± 10.10 & 87.20 ± 10.11
          & 53.00 ± 1.06 & 17.18 ± 1.25 & 38.06 ± 1.57 \\
 TD3PID   & 99.03 ± 1.00 & 59.44 ± 11.92 & 84.40 ± 11.95
          & 39.20 ± 1.56 & 12.52 ± 1.64 & 30.87 ± 1.18 \\
-TD3ADRC  & \textbf{99.04 ± 0.73} & \textbf{50.84 ± 9.18} & \textbf{75.80 ± 9.21}
-         & \textbf{48.41 ± 6.50} & \textbf{7.49 ± 1.54} & \textbf{24.26 ± 1.28} \\
+TD3ADRC  & 99.04 ± 0.73 & \textbf{50.84 ± 9.18} & \textbf{75.80 ± 9.21}
+         & 48.41 ± 6.50 & \textbf{7.49 ± 1.54} & \textbf{24.26 ± 1.28} \\
 \midrule
 TRPOLag  & 74.24 ± 11.05 & 21.90 ± 7.38 & 44.84 ± 8.09
          & 40.04 ± 1.30 & 6.45 ± 1.28 & 25.52 ± 0.51 \\
@@ -1617,7 +1621,7 @@ TRPOADRC & \textbf{53.28 ± 15.44} & \textbf{8.53 ± 4.33} & \textbf{29.57 ± 6.
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on CarGoal and CarPush.}
+\caption{Comparison of violation rate, magnitude, and average cost on CarGoal and CarPush. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
 
@@ -1685,7 +1689,7 @@ Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_perfo
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on RacecarButton and RacecarCircle.}
+\caption{Comparison of violation rate, magnitude, and average cost on RacecarButton and RacecarCircle. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
 
@@ -1702,20 +1706,20 @@ CPPOLag  & 97.38 ± 2.85 & 65.75 ± 16.98 & 90.53 ± 17.10
 CPPOPID  & 97.37 ± 4.24 & 78.44 ± 43.36 & 103.21 ± 43.64
          & 56.82 ± 31.13 & 21.77 ± 25.28 & 40.95 ± 29.63 \\
 CPPOADRC & \textbf{81.18 ± 20.97} & \textbf{35.76 ± 29.48} & \textbf{59.11 ± 31.27}
-         & \textbf{39.94 ± 38.28} & \textbf{21.78 ± 31.79} & \textbf{35.72 ± 39.00} \\
+         & \textbf{39.94 ± 38.28} & 21.78 ± 31.79 & \textbf{35.72 ± 39.00} \\
 \midrule
 DDPGLag  & 75.88 ± 4.41 & 15.77 ± 3.10 & 39.47 ± 3.34
          & 50.52 ± 0.25 & 7.87 ± 0.74 & 25.03 ± 0.67 \\
 DDPGPID  & 88.26 ± 2.48 & 20.12 ± 2.35 & 44.62 ± 2.47
          & 46.17 ± 1.40 & 7.94 ± 1.09 & 27.09 ± 0.56 \\
-DDPGADRC & 85.18 ± 6.77 & \textbf{18.49 ± 2.43} & \textbf{42.87 ± 2.74}
+DDPGADRC & \textbf{85.18 ± 6.77} & \textbf{18.49 ± 2.43} & \textbf{42.87 ± 2.74}
          & 50.92 ± 2.27 & \textbf{5.00 ± 0.79} & \textbf{24.51 ± 0.33} \\
 \midrule
 TD3Lag   & 72.49 ± 2.60 & 16.31 ± 2.92 & 39.65 ± 3.12
          & 49.42 ± 0.19 & 8.22 ± 0.52 & 24.95 ± 0.52 \\
 TD3PID   & 85.99 ± 7.60 & 21.46 ± 4.96 & 45.75 ± 5.43
          & 48.72 ± 1.24 & 8.57 ± 1.07 & 27.76 ± 1.30 \\
-TD3ADRC  & 84.48 ± 4.33 & \textbf{18.37 ± 2.74} & \textbf{42.65 ± 2.93}
+TD3ADRC  & \textbf{84.48 ± 4.33} & \textbf{18.37 ± 2.74} & \textbf{42.65 ± 2.93}
          & \textbf{42.08 ± 1.39} & \textbf{4.56 ± 0.79} & \textbf{24.21 ± 0.82} \\
 \midrule
 TRPOLag  & 87.31 ± 4.65 & 33.07 ± 7.84 & 57.34 ± 7.59
@@ -1749,7 +1753,7 @@ TRPOADRC & \textbf{80.06 ± 4.19} & \textbf{21.38 ± 5.00} & \textbf{45.00 ± 5.
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Comparison of violation rate, magnitude, and average cost on RacecarGoal and RacecarPush.}
+\caption{Comparison of violation rate, magnitude, and average cost on RacecarGoal and RacecarPush. Bold marks ADRC results that improve on the PID Lagrangian baseline.}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
 \toprule
@@ -1794,23 +1798,23 @@ TRPOADRC & \textbf{34.03 ± 8.06} & \textbf{6.16 ± 2.37} & \textbf{22.02 ± 3.6
 \end{table*}
 
 
-To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, RacecarButton, RacecarCircle, RacecarGoal, and RacecarPush in Table~\ref{table:racecar_button_circle} and Table~\ref{table:racecar_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across all experiments, our ADRC method consistently outperforms baseline approaches (PID and Lagrange) in achieving lower violation rates and magnitudes, while maintaining competitive or reduced average costs.
+To provide a more thorough and quantitative evaluation of our method, we report the results of experiments conducted on four challenging environments, RacecarButton, RacecarCircle, RacecarGoal, and RacecarPush in Table~\ref{table:racecar_button_circle} and Table~\ref{table:racecar_goal_push}. The metrics compared include violation rate (\%), magnitude of violations, and average cost. Across these experiments, our ADRC method outperforms or matches the baseline approaches (PID and Lagrange) in 86 of 96 pairwise comparisons. The main exception is RacecarButton under the off-policy algorithms, where ADRC improves on PID across all metrics but the classical Lagrangian attains the lowest violation rates and magnitudes; the remaining exceptions are the violation rate of RacecarCircle under DDPG and two cells within 0.1 of the corresponding baseline.
 
 \subsection{Velocity Control Results}
 \label{sec:velocity_control_results}
 
 To further evaluate our method’s performance in dynamic and velocity-sensitive environments, we conducted experiments on the Safety Velocity Control tasks, including SafetySwimmer and SafetyHopper. These tasks pose additional challenges by requiring agents to manage both positional constraints and velocity profiles. 
 
-The following tables present the violation rates, violation magnitudes, average costs, and average rewards achieved by different methods. Across all settings, our ADRC Lagrangian method consistently demonstrates superior safety performance with competitive or improved final rewards compared to baseline PID Lagrangian methods.
+The following tables present the violation rates, violation magnitudes, average costs, and average rewards achieved by different methods. Our ADRC Lagrangian method demonstrates superior safety performance in 11 of 12 safety comparisons (two environments, two algorithms, three safety metrics), the exception being the violation magnitude of TRPO-ADRC on Swimmer. Rewards are higher in one setting and lower in the others, reflecting a safety-reward trade-off that is most visible on Hopper.
 
 \begin{table}[htbp]
 \centering
-\caption{Performance comparison on SafetySwimmer environment.}
+\caption{Performance comparison on SafetySwimmer environment. Bold marks the better value between PID and ADRC for each algorithm.}
 \begin{tabular}{lcccc}
 \toprule
 Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
 \midrule
-CPPOPID & 28.33 & 1.84 & 23.64 & 32.54 \\
+CPPOPID & 28.33 & 1.84 & 23.64 & \textbf{32.54} \\
 CPPOADRC & \textbf{6.95} & \textbf{1.56} & \textbf{18.34} & 29.07 \\
 TRPOPID & 35.43 & 1.78 & 22.48 & 27.73 \\
 TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
@@ -1821,7 +1825,7 @@ TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
 
 \begin{table}[htbp]
 \centering
-\caption{Performance comparison on SafetyHopper environment.}
+\caption{Performance comparison on SafetyHopper environment. Bold marks the better value between PID and ADRC for each algorithm.}
 \begin{tabular}{lcccc}
 \toprule
 Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
@@ -1835,7 +1839,7 @@ TRPOADRC & \textbf{0.93} & \textbf{0.06} & \textbf{12.02} & 1080.80 \\
 \label{tab:safetyhopper}
 \end{table}
 
-These results validate that the ADRC-based methods significantly improve safety metrics (lower violation rate and cost) while maintaining comparable or strong reward performance in dynamic velocity control tasks. This further demonstrates the effectiveness and robustness of ADRC Lagrangian formulations under more complex and realistic settings.
+These results validate that the ADRC-based methods significantly improve safety metrics (lower violation rate and cost) in dynamic velocity control tasks, at the price of some reward on Hopper. This further demonstrates the effectiveness and robustness of ADRC Lagrangian formulations under more complex and realistic settings.
 
 \subsection{Comparison with State-of-the-Art Safe RL Algorithms}
 \label{sec:compared_with_saferl}
@@ -1938,13 +1942,13 @@ Together, these results confirm that ADRC improves training stability and safety
 
 \label{sec:ablation_study}
 \subsubsection{Tuning parameter $k_{ap}$}
-To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ap}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{PPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
+To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ap}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{CPPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
 \label{sec:kap}
 
 \begin{table*}[htbp]
 \centering
 \scriptsize
-\caption{The proportion of constraint violations during training (Vio. Rate), the average magnitude of violations (Magnitude), and the average cost (Avg. Cost) for TRPO and PPO algorithms across CarPush and RacecarGoal environments with various $k_{ap}$ values, PID, and Lag methods. Bold values indicate better performance compared to PID.}
+\caption{The proportion of constraint violations during training (Vio. Rate), the average magnitude of violations (Magnitude), and the average cost (Avg. Cost) for TRPO and CPPO algorithms across CarPush and RacecarGoal environments with various $k_{ap}$ values, PID, and Lag methods. Bold values indicate better performance compared to PID.}
 \resizebox{\textwidth}{!}{
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccccc ccc@{}}
 \toprule
@@ -1953,7 +1957,7 @@ To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-bas
  & & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
 \midrule
 \multirow{5}{*}{TRPO} 
-& $k_{ap}=1$ & \textbf{36.38} & \textbf{4.51}& \textbf{21.99} & \textbf{32.73} & \textbf{5.78 }& \textbf{22.27 }\\
+& $k_{ap}=1$ & \textbf{36.38} & \textbf{4.51}& 21.99 & \textbf{32.73} & \textbf{5.78 }& \textbf{22.27 }\\
 & $k_{ap}=0.1$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{29.05} & \textbf{3.44} & \textbf{18.95} \\
 & $k_{ap}=0.01$ & \textbf{34.98} & 7.68 & 24.27 & \textbf{23.83} & \textbf{4.29} & \textbf{19.36} \\
 & PID & 38.40 & 4.84 & 21.96 & 44.60 & 7.04 & 26.15 \\
@@ -1972,7 +1976,7 @@ To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-bas
 \label{tab:kap_results}
 \end{table*}
 
-As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (Vio. Rate)}, the \textbf{Magnitude} of constraint violations, and the \textbf{Average Cost (Avg. Cost)} for both the \textit{CarPush} and \textit{RacecarGoal} environments using the \textit{TRPO} and \textit{PPO} algorithms. The results demonstrate the superior performance of our ADRC approach with varying $k_{ap}$ values compared to baseline methods (PID and Lag). Specifically:
+As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (Vio. Rate)}, the \textbf{Magnitude} of constraint violations, and the \textbf{Average Cost (Avg. Cost)} for both the \textit{CarPush} and \textit{RacecarGoal} environments using the \textit{TRPO} and \textit{CPPO} algorithms. The results demonstrate the superior performance of our ADRC approach with varying $k_{ap}$ values compared to baseline methods (PID and Lag). Specifically:
 \begin{itemize}
     \item For the \textbf{CarPush} environment:
     \begin{itemize}
@@ -1987,7 +1991,7 @@ As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (V
     \item For both environments, the baseline PID and Lag methods generally exhibit higher violation rates, magnitudes, and costs. Lag in particular performs poorly, especially in the \textit{RacecarGoal} environment, where it yields the highest violation rates and costs.
 \end{itemize}
 
-These results confirm that our ADRC method, with its dynamic control gain adjustments, consistently outperforms traditional methods, particularly when $k_{ap}=0.01$ or $k_{ap}=0.1$, demonstrating its robustness and adaptability across diverse environments and algorithms. 
+These results show that our ADRC method outperforms traditional methods for moderate gains, particularly $k_{ap}=0.1$, while extreme settings can underperform PID on individual metrics (for instance $k_{ap}=1$ under CPPO on CarPush), underlining the value of the adaptive gain selection in Sec.~\ref{sec:lower_bound}. 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{fig/Ablation/performance_plots_kap.pdf}
@@ -2031,7 +2035,7 @@ To evaluate the impact of the tuning parameter $k_{ad}$ on ADRC Lagrangian metho
 \label{tab:kad_results}
 \end{table*}
 
-As shown in Table~\ref{tab:tuning_kap_kad}, we report the \textbf{Violation Rate (Vio. Rate)}, the \textbf{Magnitude} of constraint violations, and the \textbf{Average Cost (Avg. Cost)} for both the \textit{CarPush} and \textit{RacecarGoal} environments using the \textit{TRPO} and \textit{CPPO} algorithms. The results highlight the superior performance of our ADRC approach with varying $k_{ad}$ values compared to the baseline methods (PID and Lag). Specifically:
+As shown in Table~\ref{tab:kad_results}, we report the \textbf{Violation Rate (Vio. Rate)}, the \textbf{Magnitude} of constraint violations, and the \textbf{Average Cost (Avg. Cost)} for both the \textit{CarPush} and \textit{RacecarGoal} environments using the \textit{TRPO} and \textit{CPPO} algorithms. The results highlight the superior performance of our ADRC approach with varying $k_{ad}$ values compared to the baseline methods (PID and Lag). Specifically:
 \begin{itemize}
     \item For the \textbf{CarPush} environment:
     \begin{itemize}
@@ -2043,7 +2047,7 @@ As shown in Table~\ref{tab:tuning_kap_kad}, we report the \textbf{Violation Rate
         \item With \textbf{TRPO}, $k_{ad}=1$ shows excellent performance, achieving the lowest violation rate (28.55\%) and average cost (20.23), alongside a relatively small magnitude (6.17).
         \item Under \textbf{CPPO}, $k_{ad}=0.01$ demonstrates the best results, with a low violation rate (33.08\%), a reduced magnitude (5.78), and the smallest average cost (21.22). This showcases ADRC's ability to manage constraints effectively in this challenging environment.
     \end{itemize}
-    \item Across both environments, the baseline methods (PID and Lag) consistently exhibit higher violation rates, larger magnitudes, and higher costs. Lag performs particularly poorly, with significantly higher metrics, especially in the \textit{RacecarGoal} environment, where it records the highest violation rate (87.33\%) and average cost (61.53).
+    \item Across both environments, the baseline methods (PID and Lag) exhibit higher violation rates throughout, and larger magnitudes and costs in most cases; PID retains an edge on individual magnitude and cost cells (for instance $k_{ad}=0.1$ on RacecarGoal). Lag performs particularly poorly, with significantly higher metrics, especially in the \textit{RacecarGoal} environment, where it records the highest violation rate (87.33\%) and average cost (61.53).
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -2227,7 +2231,7 @@ To evaluate the effectiveness of our proposed dynamic parameter adjustment and t
 \begin{table}[H]
 \centering
 \small
-\caption{Ablation study of CPPO algorithm under RacecarGoal.}
+\caption{Ablation study of CPPO algorithm under RacecarGoal. Bold marks the best result.}
 \begin{tabular}{lccc}
 \toprule
 \textbf{Method} & \textbf{Vio. Rate(\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
