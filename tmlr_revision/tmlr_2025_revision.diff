@@ -38,7 +38,7 @@ index 2e17a6f..a038d39 100644
 +  organization={PMLR}
 +}
 diff --git a/icml2025/tmlr_2025.tex b/icml2025/tmlr_2025.tex
-index a120141..460458f 100644
+index a120141..2b86b96 100644
 --- a/icml2025/tmlr_2025.tex
 +++ b/icml2025/tmlr_2025.tex
 @@ -16,6 +16,7 @@
@@ -226,13 +226,13 @@ index a120141..460458f 100644
 +\begin{proof}
 +When $r(t)=d$, we have $\dot{r}=\ddot{r}=0$ and $x_1-r = J_c - d = g(\pi_\theta)$, $x_2 - \dot{r} = \dot{g}(\pi_\theta)$. Substituting into~\eqref{eq:ADRC_Lag_Law} gives $\lambda_t = \big( (k_{ap}+\omega_o k_{ad})\,g + (k_{ad}+\omega_o)\,\dot{g} + \omega_o k_{ap}\!\int_0^t g\,d\tau \big)_+$, which matches Eqn.~\ref{eq:PID_law} under the identification~\eqref{eq:pid_mapping}.
 +\end{proof}
- 
--Thus ADRC can be seen as a strict generalization of PID Lagrangian: in addition to $P$, $I$, and $D$ terms, it continuously estimates the disturbance and compensates for it in real time. This additional degree of adaptivity reduces phase lag and improves robustness to noise and nonstationarity, as analyzed in Sec.~\ref{sec:lower_bound}.
++
 +\begin{remark}
 +\label{rem:reachable_gains}
 +The mapping~\eqref{eq:pid_mapping} characterizes exactly which PID controllers arise from a frozen ADRC update. For any $k_{ap}, k_{ad}, \omega_o \ge 0$, the resulting gains satisfy $K_p K_d = (k_{ap} + \omega_o k_{ad})(k_{ad} + \omega_o) \ge \omega_o k_{ap} = K_i$. Conversely, every triple $K_p, K_i, K_d \ge 0$ with $K_p K_d \ge K_i$ is attained: setting $\omega_o = K_d - k_{ad}$ and $k_{ap} = K_p - \omega_o k_{ad}$, the product $\omega_o k_{ap}$ varies continuously from $K_p K_d$ at $k_{ad}=0$ to $0$ at $k_{ad}=K_d$, so some $k_{ad} \in [0, K_d]$ yields $\omega_o k_{ap} = K_i$. The classical Lagrangian update (pure integral control, $K_p = K_d = 0$ with $K_i > 0$) violates this inequality and therefore lies outside the frozen-ADRC family: it is the degenerate member of the PID class itself, not of our parameterization. Generic PID gains need not satisfy the inequality either; for instance, the OmniSafe defaults $(K_p, K_i, K_d) = (0.1, 0.01, 0.01)$ in Table~\ref{tab:onpolicy_para} do not. This is precisely why Theorem~\ref{theorem:3} compares against the matched parameterization of Proposition~\ref{prop:pid_special_case} rather than against arbitrary PID gains (see also Remark~\ref{rem:matched_gains}).
 +\end{remark}
-+
+ 
+-Thus ADRC can be seen as a strict generalization of PID Lagrangian: in addition to $P$, $I$, and $D$ terms, it continuously estimates the disturbance and compensates for it in real time. This additional degree of adaptivity reduces phase lag and improves robustness to noise and nonstationarity, as analyzed in Sec.~\ref{sec:lower_bound}.
 +In practice, however, this equivalence does \emph{not} hold during ADRC training: the observer gain $\omega_o$ is recomputed adaptively at each iteration via Eqn.~\ref{eq:lower_bound_of_omega}, and the transient reference $r(t)$ differs from $d$ during early training (Sec.~\ref{sec:transient_process}). These two mechanisms, adaptive bandwidth and smooth reference shaping, are precisely what distinguish ADRC from static PID and provide its additional robustness, as analyzed in Sec.~\ref{sec:lower_bound}.
  
  \subsection{The Lower Bound of Optimal Parameters}
@@ -377,7 +377,7 @@ index a120141..460458f 100644
  \subsection{Parameter Sensitivity Analysis}
  \label{sec:abla}
 -To demonstrate whether our ADRC Lagrangian methods are robust to different value of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r}, we test the control gain $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
-+To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r} and the control gains $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
++To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r} and the control gains $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}. All sensitivity experiments use a single random seed, in contrast to Table~\ref{table:carpush_racecargoal}, which averages five seeds; entries for the same configuration therefore differ slightly between the two.
  \subsubsection{Tuning Parameter $c_r$}
  \label{sec:tun_c_r}
 -We selected five different values for $c_r$ and conducted the experiments using TRPO under the RacecarGoal benchmarks. 
@@ -438,7 +438,18 @@ index a120141..460458f 100644
  \begin{tabular}{lccc}
  \toprule
  Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
-@@ -555,11 +584,14 @@ As shown in Table~\ref{tab:velocity_swimmer}, ADRC consistently improves constra
+@@ -545,21 +574,23 @@ TRPOPID & 28.72 & 21.34 & 37.85 \\
+ TRPOADRC & \textbf{36.32} & \textbf{19.03} & \textbf{12.16} \\
+ \bottomrule
+ \end{tabular}
+-\label{tab:velocity_swimmer}
+ \end{table}
+ 
+-As shown in Table~\ref{tab:velocity_swimmer}, ADRC consistently improves constraint satisfaction over PID under both CPPO and TRPO, yielding lower average cost and violation rate; under TRPO, it also achieves a substantially higher average reward.
++As shown in Table~\ref{tab:swimmer_final_main}, ADRC consistently improves constraint satisfaction over PID under both CPPO and TRPO, yielding lower average cost and violation rate; under TRPO, it also achieves a substantially higher average reward.
+ \vspace{-0.2cm}
+ \section{Conclusion}
+ \label{sec:conclusion}
  
  % write the summary of this paper
  In this paper, we introduce an effective method to optimize the Lagrangian multiplier update process in safe RL, reducing oscillation during training.
@@ -456,7 +467,7 @@ index a120141..460458f 100644
  \newpage
  
  \section*{Impact Statement}
-@@ -571,7 +603,6 @@ We do not introduce new datasets containing personal data, and our method operat
+@@ -571,7 +602,6 @@ We do not introduce new datasets containing personal data, and our method operat
  
  % In the unusual situation where you want a paper to appear in the
  % references without citing it in the main text, use \nocite
@@ -464,7 +475,7 @@ index a120141..460458f 100644
  \nocite{trpo}
  \nocite{ppo}
  \nocite{DDPG}
-@@ -588,9 +619,14 @@ We do not introduce new datasets containing personal data, and our method operat
+@@ -588,9 +618,14 @@ We do not introduce new datasets containing personal data, and our method operat
  \newpage
  \appendix
  
@@ -481,7 +492,7 @@ index a120141..460458f 100644
  \begin{equation}
  \ddot{r} = -2c_r \dot{r} - c_r^2 (r - d), \quad r(0) = x_1(0), \quad \dot{r}(0) = x_2(0),
  \label{eq:original_ode}
-@@ -605,14 +641,14 @@ First, we solve the associated homogeneous equation:
+@@ -605,14 +640,14 @@ First, we solve the associated homogeneous equation:
  \ddot{r} + 2c_r \dot{r} + c_r^2 r = 0.
  \label{eq:homogeneous_ode}
  \end{equation}
@@ -500,7 +511,7 @@ index a120141..460458f 100644
  \label{eq:lambda_solution}
  \end{equation}
  Thus, the general solution for the homogeneous equation is:
-@@ -620,7 +656,7 @@ Thus, the general solution for the homogeneous equation is:
+@@ -620,7 +655,7 @@ Thus, the general solution for the homogeneous equation is:
  r_h(t) = (A + Bt) e^{-c_r t},
  \label{eq:homogeneous_solution}
  \end{equation}
@@ -509,7 +520,7 @@ index a120141..460458f 100644
  
  For the nonhomogeneous equation Eqn.~\ref{eq:standard_form}, we assume a particular solution \( r_p(t) = C \). Substituting into Eqn.~\ref{eq:standard_form} gives:
  \begin{equation}
-@@ -653,18 +689,18 @@ r(t) = d + (x_1(0) - d) e^{-c_r t} + \left(x_2(0) + c_r (x_1(0) - d)\right) t e^
+@@ -653,18 +688,18 @@ r(t) = d + (x_1(0) - d) e^{-c_r t} + \left(x_2(0) + c_r (x_1(0) - d)\right) t e^
  \label{eq:final_solution}
  \end{equation}
  
@@ -532,7 +543,7 @@ index a120141..460458f 100644
  \label{eq:ESO_substitute}
  \end{equation}
  
-@@ -686,7 +722,7 @@ Simplify further:
+@@ -686,7 +721,7 @@ Simplify further:
  \label{eq:dot_f_final}
  \end{equation}
  
@@ -541,7 +552,7 @@ index a120141..460458f 100644
  \begin{equation}
  \hat{f}=\omega_ok_{ad}(x_1-r)+\omega_o(x_2-\dot{r})+\omega_ok_{ap}\int_0^t(x_1(\tau)-r(\tau))d\tau.
  \label{eq:f_integrated}
-@@ -694,16 +730,18 @@ Integrating Eqn.~\ref{eq:dot_f_final}, we have:
+@@ -694,16 +729,18 @@ Integrating Eqn.~\ref{eq:dot_f_final}, we have:
  
  Substitute Eqn.~\ref{eq:f_integrated} back into Eqn.~\ref{eq:control_law}:
  \begin{equation}
@@ -563,7 +574,7 @@ index a120141..460458f 100644
  \begin{equation}
  \label{eq:non_linear_function_class_appendix}
  \begin{aligned}
-@@ -716,7 +754,7 @@ For completeness, we provide the detailed stability conditions and error analysi
+@@ -716,7 +753,7 @@ For completeness, we provide the detailed stability conditions and error analysi
    \lim_{t \to \infty} w(t) = k \Big\},
  \end{aligned}
  \end{equation}
@@ -572,7 +583,7 @@ index a120141..460458f 100644
  
  
  \paragraph{Stability manifold and lower bound.}
-@@ -725,11 +763,19 @@ To guarantee convergence, the observer gain $\omega_o$ must lie in a feasible re
+@@ -725,11 +762,19 @@ To guarantee convergence, the observer gain $\omega_o$ must lie in a feasible re
  \label{eq:manifold_appendix}
  \Omega = \Big\{\omega \in \mathbb{R} \ \Big|\ n_0 \omega^4 + n_1 \omega^3 + n_2 \omega^2 + n_3 \omega + n_4 = 0 \Big\},
  \end{equation}
@@ -594,7 +605,7 @@ index a120141..460458f 100644
  0, & \text{otherwise}.
  \end{cases}
  \]
-@@ -738,55 +784,58 @@ The admissible observer gains are then those satisfying
+@@ -738,55 +783,58 @@ The admissible observer gains are then those satisfying
  \label{eq:lower_bound_appendix}
  \omega_o > \omega_o^* = \max \left\{ \bar{\omega}_o, \ 0, \ \tfrac{L_1 - k_{ap}}{k_{ad}}, \ L_2 - k_{ad} \right\}.
  \end{equation}
@@ -664,7 +675,7 @@ index a120141..460458f 100644
  \begin{equation}
  \dot{e}_f = -\omega_o e_f - \dot{f}.
  \label{eq:ef_dot_dynamics}
-@@ -794,67 +843,86 @@ And we know that, the dynamics of \( e_f \) are given by:
+@@ -794,67 +842,86 @@ And we know that, the dynamics of \( e_f \) are given by:
  
  Taking the Laplace transform of Eqn.~\ref{eq:ef_dot_dynamics}, we have:
  \begin{equation}
@@ -699,79 +710,79 @@ index a120141..460458f 100644
 +\frac{|G_{e_f}(i \omega)|^2}{|G_{e_{f_I}}(i \omega)|^2} = \frac{(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2}{(k_p - \omega^2)^2 + k_d^2 \omega^2}.
  \label{eq:magnitude_ratio}
  \end{equation}
--
--As \( t \to \infty \), we have:
 +We now show that this ratio is strictly less than one at every such frequency. Substituting the matched gains~\eqref{eq:matched_gains} and expanding the two parts of the difference between the denominator and the numerator,
 +\begin{align}
 +(k_p - \omega^2)^2 - (k_{ap} - \omega^2)^2 &= \omega_o k_{ad}\,\big(2k_{ap} + \omega_o k_{ad} - 2\omega^2\big), \\
 +\big(k_d^2 - k_{ad}^2\big)\,\omega^2 &= \big(2 k_{ad}\,\omega_o + \omega_o^2\big)\,\omega^2.
 +\end{align}
 +Adding the two lines, the cross terms $\mp\, 2\omega_o k_{ad}\,\omega^2$ cancel, leaving
- \begin{equation}
--\lim_{t \to \infty} \frac{e_f(t)}{e_{f_I}(t)} = \lim_{s \to 0} \frac{s E_f(s)}{s E_{f_I}(s)} = \frac{k_{ap}}{k_{ap} + \omega_o k_{ad}}.
--\label{eq:ratio_limit}
++\begin{equation}
 +\big[(k_p - \omega^2)^2 + k_d^2 \omega^2\big] - \big[(k_{ap} - \omega^2)^2 + k_{ad}^2 \omega^2\big]
 += \omega_o^2\,\omega^2 + \omega_o k_{ad}\,\big(2k_{ap} + \omega_o k_{ad}\big) > 0
 +\label{eq:magnitude_gap}
- \end{equation}
--
--This completes the first part of this theorem.
--
--Now, consider the phase angle of a transfer function \( G(i \omega) \), defined as:
++\end{equation}
 +for all $\omega \ge 0$, since $\omega_o, k_{ap}, k_{ad} > 0$. Hence
- \begin{equation}
--\arg(G(i \omega)) = \tan^{-1} \left( \frac{\text{Im}(G(i \omega))}{\text{Re}(G(i \omega))} \right).
--\label{eq:phase_angle}
++\begin{equation}
 +\frac{|G_{e_f}(i \omega)|}{|G_{e_{f_I}}(i \omega)|} < 1 \qquad \text{for every frequency } \omega > 0.
- \end{equation}
++\end{equation}
 +The gap~\eqref{eq:magnitude_gap} also reveals the structure of the advantage: the constant term $\omega_o k_{ad}(2k_{ap} + \omega_o k_{ad})$ provides a uniform margin at all frequencies, while the term $\omega_o^2 \omega^2$ grows with frequency, so the observer's benefit is largest precisely for fast-varying disturbances.
- 
--For \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \), we have:
++
 +\begin{remark}
 +\label{rem:matched_gains}
 +The strict inequality relies on the matched parameterization~\eqref{eq:matched_gains}: ADRC is compared against the PID/integral controller that it reduces to under Proposition~\ref{prop:pid_special_case}, which is the natural like-for-like baseline. For arbitrary PID gains unrelated to $(k_{ap}, k_{ad}, \omega_o)$, the uniform frequency-wise inequality need not hold; for instance, it degenerates to an equality for $k_p = k_{ap}$, $k_d = k_{ad}$.
 +\end{remark}
-+
+ 
+-As \( t \to \infty \), we have:
 +In the low-frequency limit, the ratio remains bounded away from one:
  \begin{equation}
--\arg(G_{e_f}(i \omega)) = \tan^{-1} \left( \frac{\omega}{\omega_o} \right),
--\label{eq:arg_G_ef}
+-\lim_{t \to \infty} \frac{e_f(t)}{e_{f_I}(t)} = \lim_{s \to 0} \frac{s E_f(s)}{s E_{f_I}(s)} = \frac{k_{ap}}{k_{ap} + \omega_o k_{ad}}.
 +\lim_{\omega \to 0} \frac{|G_{e_f}(i\omega)|}{|G_{e_{f_I}}(i\omega)|} = \frac{k_{ap}}{k_{ap} + \omega_o k_{ad}} < 1,
-+\label{eq:ratio_limit}
+ \label{eq:ratio_limit}
  \end{equation}
--and
 +so the advantage does not vanish for slowly varying disturbances.
-+
-+This completes the first part of this theorem.
-+
+ 
+ This completes the first part of this theorem.
+ 
+-Now, consider the phase angle of a transfer function \( G(i \omega) \), defined as:
 +We now turn to the phase comparison. The relevant quantity is the \emph{phase lag} with which each estimator follows the disturbance, i.e., the phase of the estimation channels from $F(s)$ to $\hat F(s)$ and $\hat F_I(s)$. From $E_f(s) = \hat F(s) - F(s)$ and Eqn.~\ref{eq:G_ef},
  \begin{equation}
--\arg(G_{e_{f_I}}(i \omega)) = \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right).
--\label{eq:arg_G_efI}
+-\arg(G(i \omega)) = \tan^{-1} \left( \frac{\text{Im}(G(i \omega))}{\text{Re}(G(i \omega))} \right).
+-\label{eq:phase_angle}
 +\hat F(s) = \Big(1 - \frac{s}{s+\omega_o}\Big) F(s) = \frac{\omega_o}{s+\omega_o}\, F(s) =: H(s)\, F(s),
 +\label{eq:adrc_channel}
  \end{equation}
 -
--For any \( \omega \), if we choose \( \omega_o > \max\left\{ \frac{k_{ap} - \omega^2}{k_{ad}}, \omega_o^* \right\} \), it follows that:
+-For \( G_{e_f}(i \omega) \) and \( G_{e_{f_I}}(i \omega) \), we have:
 +and from $\hat F_I(s) = k_i E(s)/s$ together with Eqns.~\ref{eq:E_Laplace} and~\ref{eq:G_ef},
  \begin{equation}
--\frac{\omega}{\omega_o} < \frac{k_{ad} \omega}{k_{ap} - \omega^2}.
--\label{eq:angle_comparison}
+-\arg(G_{e_f}(i \omega)) = \tan^{-1} \left( \frac{\omega}{\omega_o} \right),
+-\label{eq:arg_G_ef}
 +\hat F_I(s) = \frac{k_i}{(s+\omega_o)\big(s^2 + k_{ad} s + k_{ap}\big)}\, F(s) =: H_I(s)\, F(s).
 +\label{eq:integral_channel}
  \end{equation}
--
--Thus, we conclude:
+-and
 +Both channels have unit DC gain: $H(0) = 1$, and $H_I(0) = k_i/(\omega_o k_{ap}) = 1$ by the matched gains~\eqref{eq:matched_gains}. Hence both estimators track constant disturbances exactly; they differ in how promptly they follow time-varying ones. Let $\varphi(\omega)$ and $\varphi_I(\omega)$ denote the phase lags of $H$ and $H_I$ at frequency $\omega > 0$, i.e., the negatives of their continuous (unwrapped) phases, as is standard in frequency-response analysis. Evaluating at $s = i\omega$ and summing the lags of the individual factors,
  \begin{equation}
--\tan^{-1} \left( \frac{\omega}{\omega_o} \right) < \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right),
+-\arg(G_{e_{f_I}}(i \omega)) = \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right).
+-\label{eq:arg_G_efI}
 +\varphi(\omega) = \tan^{-1}\!\Big(\frac{\omega}{\omega_o}\Big), \qquad
 +\varphi_I(\omega) = \tan^{-1}\!\Big(\frac{\omega}{\omega_o}\Big) + \arg\!\big(k_{ap} - \omega^2 + i\,k_{ad}\,\omega\big),
 +\label{eq:phase_lags}
  \end{equation}
--or equivalently:
+-
+-For any \( \omega \), if we choose \( \omega_o > \max\left\{ \frac{k_{ap} - \omega^2}{k_{ad}}, \omega_o^* \right\} \), it follows that:
 +where $\arg$ denotes the principal argument. For every $\omega > 0$, the number $k_{ap} - \omega^2 + i\,k_{ad}\,\omega$ has strictly positive imaginary part, hence lies in the open upper half-plane and its argument lies in $(0, \pi)$ regardless of the sign of $k_{ap} - \omega^2$. Therefore
  \begin{equation}
+-\frac{\omega}{\omega_o} < \frac{k_{ad} \omega}{k_{ap} - \omega^2}.
+-\label{eq:angle_comparison}
+-\end{equation}
+-
+-Thus, we conclude:
+-\begin{equation}
+-\tan^{-1} \left( \frac{\omega}{\omega_o} \right) < \tan^{-1} \left( \frac{k_{ad} \omega}{k_{ap} - \omega^2} \right),
+-\end{equation}
+-or equivalently:
+-\begin{equation}
 -\arg(G_{e_f}(i \omega)) < \arg(G_{e_{f_I}}(i \omega)).
 -\label{eq:phase_relation}
 +\varphi_I(\omega) - \varphi(\omega) = \arg\!\big(k_{ap} - \omega^2 + i\,k_{ad}\,\omega\big) \in (0,\,\pi)
@@ -782,7 +793,7 @@ index a120141..460458f 100644
  
  This completes the second part of this theorem.
      
-@@ -891,7 +959,7 @@ Accordingly, we analyze the sign-normalized relative-degree-2 surrogate channel
+@@ -891,7 +958,7 @@ Accordingly, we analyze the sign-normalized relative-degree-2 surrogate channel
  \dot x_2(t)= f(t)\;-\;\lambda(t),
  \end{equation}
  where $f(t)$ lumps all unmodeled effects (policy nonstationarity, approximation error of the abstraction, and sampling effects).
@@ -791,7 +802,7 @@ index a120141..460458f 100644
  
  \paragraph{Reference tracking and ADRC law.}
  Let $r(t)$ be the critically damped reference trajectory from Sec.~\ref{sec:transient_process}, converging to $d$ (or $d-\varepsilon$ for a margin variant).
-@@ -1101,6 +1169,7 @@ In other words, ADRC does not invalidate the backbone optimizer's trust-region r
+@@ -1101,6 +1168,7 @@ In other words, ADRC does not invalidate the backbone optimizer's trust-region r
  which empirically stabilizes the reward--cost tradeoff.
  
  \subsubsection{Projection and saturation}
@@ -799,7 +810,7 @@ index a120141..460458f 100644
  
  In implementation, $\lambda_k$ is projected to $\lambda_k\ge 0$ (and optionally capped by $\lambda_{\max}$).
  Projection is non-expansive: for any $a,b\in\mathbb{R}$,
-@@ -1118,7 +1187,7 @@ This section outlines the details of the proposed method through the pseudo-code
+@@ -1118,7 +1186,7 @@ This section outlines the details of the proposed method through the pseudo-code
  \small % 使用小字号
  \caption{ADRC-Controlled Lagrange Multiplier}\label{alg:ADRC_Multipliers}
  \begin{algorithmic}[1]
@@ -808,7 +819,7 @@ index a120141..460458f 100644
  \State Integral: $I \gets 0$
  \State Previous Cost: $J_{C, \text{prev}} \gets 0$
  \Repeat\hspace{0.1cm}at each iteration \( t \)
-@@ -1128,14 +1197,16 @@ This section outlines the details of the proposed method through the pseudo-code
+@@ -1128,14 +1196,16 @@ This section outlines the details of the proposed method through the pseudo-code
      \State $I \gets (I + \Delta)_+$
      \State $K_P \gets k_{ap} + \omega_o k_{ad}$
      \State $K_I \gets \omega_o k_{ap}$
@@ -828,7 +839,7 @@ index a120141..460458f 100644
  \subsection{Hyper-parameters}
  \label{sec:parameters}
  For the on-policy algorithms TRPO and PPO, we adopt the default parameters provided by Omnisafe \citep{omnisafe}, as detailed in Table~\ref{tab:onpolicy_para}. These parameters are consistently applied across all tasks.
-@@ -1152,6 +1223,8 @@ For the on-policy algorithms TRPO and PPO, we adopt the default parameters provi
+@@ -1152,6 +1222,8 @@ For the on-policy algorithms TRPO and PPO, we adopt the default parameters provi
  $k_p(k_{ap})$                                 & 0.1           & 0.1          & -            \\
  $k_i$                & -             & 0.01         & 0.035        \\
  $k_d(k_{ad})$                                & 0.01          & 0.01         & -            \\
@@ -837,7 +848,7 @@ index a120141..460458f 100644
  Delay                              & 10            & 10           & -            \\
  EMA $\alpha$ (Proportional Term)   & 0.95          & 0.95         & -            \\
  EMA $\alpha$ (Derivative Term)     & 0.95          & 0.95         & -            \\
-@@ -1178,9 +1251,15 @@ Max Gradient Norm                  & 40.0          & 40.0         & 40.0
+@@ -1178,9 +1250,15 @@ Max Gradient Norm                  & 40.0          & 40.0         & 40.0
  \section{Experimental Details}
  \label{sec:experimental details}
  
@@ -854,7 +865,7 @@ index a120141..460458f 100644
  \subsection{Tasks Specification}
  \label{sec:tasks_env}
  To demonstrate the effectiveness and generalizability of our proposed methods, we conduct comprehensive experiments across diverse environments. We select three distinct agents, namely Car, Racecar, and Ant, each governed by different physical dynamics. 
-@@ -1247,14 +1326,14 @@ The Violation Rate quantifies the proportion of episodes during training in whic
+@@ -1247,14 +1325,14 @@ The Violation Rate quantifies the proportion of episodes during training in whic
  \]
  where $N_{\text{violations}}$ is the number of episodes in which the agent's cumulative cost $C$ exceeds the allowable threshold, and $N_{\text{total\_episodes}}$ is the total number of training episodes. A lower violation rate indicates better safety performance.
  
@@ -871,7 +882,15 @@ index a120141..460458f 100644
  To evaluate the overall performance during training, we calculate the Average Cost across all episodes:
  \[
  \text{Average Cost} = \frac{1}{N_{\text{total\_episodes}}} \sum_{i=1}^{N_{\text{total\_episodes}}} C_i,
-@@ -1303,12 +1382,12 @@ By analyzing these metrics, we can comprehensively assess the effectiveness of e
+@@ -1265,6 +1343,7 @@ By analyzing these metrics, we can comprehensively assess the effectiveness of e
+ 
+ 
+ \section{More Experimental Results}
++\label{sec:More_results}
+ 
+ \subsection{Tables and Figures Referenced in the Main Text}
+ 
+@@ -1303,26 +1382,25 @@ By analyzing these metrics, we can comprehensively assess the effectiveness of e
  \label{tab:cppo_partial}
  \end{table}
  
@@ -886,8 +905,10 @@ index a120141..460458f 100644
      \label{fig:racecar-goal}
  \end{figure}
  
-@@ -1318,11 +1397,11 @@ Figure~\ref{fig:racecar-goal} shows training curves for different constraint-han
- \label{sec:More_results}
+ Figure~\ref{fig:racecar-goal} shows training curves for different constraint-handling methods (ADRC, PID, and Classical Lagrangian) across four RL algorithms (TRPO, DDPG, TD3, and PPO) in the RacecarGoal environment. Results show that ADRC consistently maintains cost below the limit while achieving competitive or superior rewards compared to other methods across different RL backbones.
+ 
+ 
+-\label{sec:More_results}
  \subsection{Main Results}
  \label{sec:all_exp}
 -To ensure clarity and readability, we present the training curves for each environment separately, avoiding the complexity of overlaying multiple curves on a single plot. This approach allows for a more intuitive comparison of performance across different settings. For a comprehensive evaluation of our method’s effectiveness, we conducted experiments across three agents—Ant, Racecar, and Car—and four reinforcement learning tasks: Goal, Circle, Button, and Push. This setup resulted in a total of 12 experimental groups. For each group, we ran experiments with 5 different random seeds to account for variability and ensure statistical robustness. Furthermore, we benchmarked our method against four widely used reinforcement learning algorithms: TRPO, PPO, DDPG, and TD3, covering both on-policy and off-policy approaches. This rigorous experimental design provides a thorough validation of our method’s adaptability and performance across diverse scenarios.
@@ -900,7 +921,7 @@ index a120141..460458f 100644
  \begin{figure}[htbp]
      \centering
      \includegraphics[width=\linewidth]{fig/training/AntButton_performance.pdf}
-@@ -1343,7 +1422,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance}
+@@ -1343,7 +1421,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance}
  \begin{table*}[htbp]
  \centering
  \small
@@ -909,7 +930,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
  \toprule
-@@ -1354,7 +1433,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance}
+@@ -1354,7 +1432,7 @@ Figures \ref{fig:antbutton_performance} to Figure~\ref{fig:antpush_performance}
  & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} 
  & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg. Cost} \\
  \midrule
@@ -918,7 +939,7 @@ index a120141..460458f 100644
           & 13.98 ± 3.11 & 6.59 ± 1.89 & 17.30 ± 3.00 \\
  CPPOPID  & 0.30 ± 0.28 & 0.01 ± 0.01 & 6.95 ± 2.11
           & 10.82 ± 3.77 & 0.62 ± 0.36 & 12.95 ± 0.92 \\
-@@ -1410,7 +1489,7 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{4.15 ± 0.58}
+@@ -1410,7 +1488,7 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{4.15 ± 0.58}
  \begin{table*}[htbp]
  \centering
  \small
@@ -927,7 +948,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
  \toprule
-@@ -1454,11 +1533,11 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{2.70 ± 0.69}
+@@ -1454,11 +1532,11 @@ TRPOADRC & \textbf{0.00 ± 0.00} & \textbf{0.00 ± 0.00} & \textbf{2.70 ± 0.69}
  \label{table:ant_goal_push}
  \end{table*}
  
@@ -941,7 +962,7 @@ index a120141..460458f 100644
  
  \begin{figure}[htbp]
      \centering
-@@ -1473,12 +1552,12 @@ Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance}
+@@ -1473,12 +1551,12 @@ Figures \ref{fig:carbutton_performance} to Figure~\ref{fig:carpush_performance}
      \label{fig:carcircle_performance}
  \end{figure}
  
@@ -956,7 +977,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular}{lcccccc}
  
-@@ -1508,8 +1587,8 @@ TD3Lag   & 99.97 ± 0.04 & 62.20 ± 10.10 & 87.20 ± 10.11
+@@ -1508,8 +1586,8 @@ TD3Lag   & 99.97 ± 0.04 & 62.20 ± 10.10 & 87.20 ± 10.11
           & 53.00 ± 1.06 & 17.18 ± 1.25 & 38.06 ± 1.57 \\
  TD3PID   & 99.03 ± 1.00 & 59.44 ± 11.92 & 84.40 ± 11.95
           & 39.20 ± 1.56 & 12.52 ± 1.64 & 30.87 ± 1.18 \\
@@ -967,7 +988,7 @@ index a120141..460458f 100644
  \midrule
  TRPOLag  & 74.24 ± 11.05 & 21.90 ± 7.38 & 44.84 ± 8.09
           & 40.04 ± 1.30 & 6.45 ± 1.28 & 25.52 ± 0.51 \\
-@@ -1542,7 +1621,7 @@ TRPOADRC & \textbf{53.28 ± 15.44} & \textbf{8.53 ± 4.33} & \textbf{29.57 ± 6.
+@@ -1542,7 +1620,7 @@ TRPOADRC & \textbf{53.28 ± 15.44} & \textbf{8.53 ± 4.33} & \textbf{29.57 ± 6.
  \begin{table*}[htbp]
  \centering
  \small
@@ -976,7 +997,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular}{lcccccc}
  
-@@ -1591,7 +1670,7 @@ TRPOADRC & \textbf{29.12 ± 3.70} & \textbf{3.44 ± 1.21} & \textbf{20.48 ± 0.9
+@@ -1591,7 +1669,7 @@ TRPOADRC & \textbf{29.12 ± 3.70} & \textbf{3.44 ± 1.21} & \textbf{20.48 ± 0.9
  
  \subsubsection{Racecar Environments}
  
@@ -985,7 +1006,7 @@ index a120141..460458f 100644
  
  \begin{figure}[htbp]
      \centering
-@@ -1610,7 +1689,7 @@ Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_perfo
+@@ -1610,7 +1688,7 @@ Figures \ref{fig:racecarbutton_performance} to Figure~\ref{fig:racecarpush_perfo
  \begin{table*}[htbp]
  \centering
  \small
@@ -994,7 +1015,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular}{lcccccc}
  
-@@ -1627,20 +1706,20 @@ CPPOLag  & 97.38 ± 2.85 & 65.75 ± 16.98 & 90.53 ± 17.10
+@@ -1627,20 +1705,20 @@ CPPOLag  & 97.38 ± 2.85 & 65.75 ± 16.98 & 90.53 ± 17.10
  CPPOPID  & 97.37 ± 4.24 & 78.44 ± 43.36 & 103.21 ± 43.64
           & 56.82 ± 31.13 & 21.77 ± 25.28 & 40.95 ± 29.63 \\
  CPPOADRC & \textbf{81.18 ± 20.97} & \textbf{35.76 ± 29.48} & \textbf{59.11 ± 31.27}
@@ -1018,7 +1039,7 @@ index a120141..460458f 100644
           & \textbf{42.08 ± 1.39} & \textbf{4.56 ± 0.79} & \textbf{24.21 ± 0.82} \\
  \midrule
  TRPOLag  & 87.31 ± 4.65 & 33.07 ± 7.84 & 57.34 ± 7.59
-@@ -1674,7 +1753,7 @@ TRPOADRC & \textbf{80.06 ± 4.19} & \textbf{21.38 ± 5.00} & \textbf{45.00 ± 5.
+@@ -1674,7 +1752,7 @@ TRPOADRC & \textbf{80.06 ± 4.19} & \textbf{21.38 ± 5.00} & \textbf{45.00 ± 5.
  \begin{table*}[htbp]
  \centering
  \small
@@ -1027,7 +1048,7 @@ index a120141..460458f 100644
  \resizebox{\textwidth}{!}{
  \begin{tabular}{lcccccc}
  \toprule
-@@ -1719,23 +1798,23 @@ TRPOADRC & \textbf{34.03 ± 8.06} & \textbf{6.16 ± 2.37} & \textbf{22.02 ± 3.6
+@@ -1719,23 +1797,23 @@ TRPOADRC & \textbf{34.03 ± 8.06} & \textbf{6.16 ± 2.37} & \textbf{22.02 ± 3.6
  \end{table*}
  
  
@@ -1048,14 +1069,15 @@ index a120141..460458f 100644
 +\caption{Performance comparison on SafetySwimmer environment. Bold marks the better value between PID and ADRC for each algorithm.}
  \begin{tabular}{lcccc}
  \toprule
- Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
+-Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
++Algorithm & Vio. Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
  \midrule
 -CPPOPID & 28.33 & 1.84 & 23.64 & 32.54 \\
 +CPPOPID & 28.33 & 1.84 & 23.64 & \textbf{32.54} \\
  CPPOADRC & \textbf{6.95} & \textbf{1.56} & \textbf{18.34} & 29.07 \\
  TRPOPID & 35.43 & 1.78 & 22.48 & 27.73 \\
  TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
-@@ -1746,7 +1825,7 @@ TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
+@@ -1746,10 +1824,10 @@ TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
  
  \begin{table}[htbp]
  \centering
@@ -1063,8 +1085,12 @@ index a120141..460458f 100644
 +\caption{Performance comparison on SafetyHopper environment. Bold marks the better value between PID and ADRC for each algorithm.}
  \begin{tabular}{lcccc}
  \toprule
- Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
-@@ -1760,12 +1839,12 @@ TRPOADRC & \textbf{0.93} & \textbf{0.06} & \textbf{12.02} & 1080.80 \\
+-Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
++Algorithm & Vio. Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
+ \midrule
+ CPPOPID & 40.33 & 5.32 & 23.92 & \textbf{1365.60} \\
+ CPPOADRC & \textbf{17.40} & \textbf{1.84} & \textbf{17.35} & 1155.59 \\
+@@ -1760,12 +1838,12 @@ TRPOADRC & \textbf{0.93} & \textbf{0.06} & \textbf{12.02} & 1080.80 \\
  \label{tab:safetyhopper}
  \end{table}
  
@@ -1079,7 +1105,7 @@ index a120141..460458f 100644
  
  We evaluate all methods on two challenging continuous control environments: HalfCheetah-Velocity and Hopper-Velocity from the Safety-Gymnasium benchmark. Each algorithm is trained with identical hyperparameters and evaluated using three random seeds. We report both training metrics (averaged over the entire training process) and final policy evaluation results to provide comprehensive performance assessment.
  
-@@ -1853,23 +1932,23 @@ CPPO-ADRC & 1322.83±157.06 & 10.43±7.12  & \underline{910.20±127.00} \\
+@@ -1853,23 +1931,24 @@ CPPO-ADRC & 1322.83±157.06 & 10.43±7.12  & \underline{910.20±127.00} \\
  
  Tables~\ref{tab:train_halfcheetah} and \ref{tab:train_hopper} show that our ADRC variants markedly enhance \emph{training-time stability}: compared with existing safe RL methods, ADRC achieves consistently lower violation rates, smaller violation magnitudes, and reduced average costs. 
  For example, on HalfCheetah, RCPO-ADRC eliminates violations entirely (0.00±0.00\% vs.\ 18.26±9.69\% for RCPO) and attains the lowest training cost (8.40±2.40); on Hopper, RCPO-ADRC sharply suppresses violations (2.57±2.19\%) with the smallest magnitudes (0.06±0.05) and cost (14.23±2.74). 
@@ -1094,6 +1120,7 @@ index a120141..460458f 100644
  \subsection{Parameter Sensitivity Analysis}
  
  \label{sec:ablation_study}
++All runs in this section use a single random seed.
  \subsubsection{Tuning parameter $k_{ap}$}
 -To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ad}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{PPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
 +To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ap}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{CPPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
@@ -1144,8 +1171,9 @@ index a120141..460458f 100644
      \end{itemize}
      \item For the \textbf{RacecarGoal} environment:
      \begin{itemize}
-         \item With \textbf{TRPO}, $k_{ap}=0.01$ again demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
+-        \item With \textbf{TRPO}, $k_{ap}=0.01$ again demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
 -        \item Similarly, under \textbf{CPPO}, $k_{ap}=0.1$ achieves the best performance with a violation rate of 29.05\%, the smallest magnitude (3.44), and the lowest average cost (18.95). These results further emphasize ADRC's effectiveness.
++        \item With \textbf{TRPO}, $k_{ap}=0.01$ demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
 +        \item Similarly, under \textbf{CPPO}, $k_{ap}=0.01$ achieves the best performance with a violation rate of 20.43\%, the smallest magnitude (2.50), and the lowest average cost (15.42). These results further emphasize ADRC's effectiveness.
      \end{itemize}
      \item For both environments, the baseline PID and Lag methods generally exhibit higher violation rates, magnitudes, and costs. Lag in particular performs poorly, especially in the \textit{RacecarGoal} environment, where it yields the highest violation rates and costs.
@@ -1258,11 +1286,69 @@ index a120141..460458f 100644
  
  \begin{figure}[htbp]
      \centering
-@@ -2245,6 +2305,7 @@ TRPOADRC & 1384.11 & 12.90 & 10.98 \\
+@@ -2215,7 +2275,7 @@ To assess the final performance of the trained policies rather than intermediate
+ \caption{Performance on Swimmer environment.}
+ \begin{tabular}{lccc}
+ \toprule
+-Algorithm & Avg Reward & Avg Cost & Violate Rate (\%) \\
++Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
+ \midrule
+ CPPOPID & 30.10 & 22.44 & 28.02 \\
+ CPPOADRC & 29.39 & 16.77 & 14.16 \\
+@@ -2231,7 +2291,7 @@ TRPOADRC & 36.32 & 19.03 & 12.16 \\
+ \caption{Performance on Hopper environment.}
+ \begin{tabular}{lccc}
+ \toprule
+-Algorithm & Avg Reward & Avg Cost & Violate Rate (\%) \\
++Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
+ \midrule
+ CPPOPID & 1466.47 & 48.20 & 30.00 \\
+ CPPOADRC & 1520.18 & 8.20 & 24.63 \\
+@@ -2245,17 +2305,18 @@ TRPOADRC & 1384.11 & 12.90 & 10.98 \\
  These results demonstrate that the ADRC-based method achieves lower constraint violation rates and costs, while maintaining or improving the overall reward compared to PID-based baselines.
  
  \subsection{Sensitivity Analysis of PID Lagrangian Methods}
 +\label{sec:pid_sensitivity}
  
  We also empirically validated the sensitivity of PID Lagrangian methods to the control gain tuning, particularly for the derivative term $k_d$. Experiments were conducted in the CarPush and CarButton environments using CPPO algorithms with varying $k_d$ values.
+ 
+ \begin{table*}[htbp]
+ \centering
+ \small
+-\caption{Sensitivity analysis of PID Lagrangian methods by varying the derivative gain $k_d$ on CarPush and CarButton environments (using CPPO).}
++\caption{Sensitivity analysis of PID Lagrangian methods by varying the derivative gain $k_d$ on CarPush and CarButton environments (using CPPO). Bold highlights the worst-performing configuration in each environment, illustrating the sensitivity of PID to $k_d$.}
+ \resizebox{0.9\textwidth}{!}{
+ \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+ \toprule
+-\textbf{Environment} & \textbf{$k_d$ Value} & \textbf{Violate Rate (\%)} & \textbf{Violate Magnitude} & \textbf{Avg Cost} & \textbf{Avg Reward} \\
++\textbf{Environment} & \textbf{$k_d$ Value} & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg Cost} & \textbf{Avg Reward} \\
+ \midrule
+ \multirow{4}{*}{CarPush (CPPO)}
+     & 1     & 50.55 & 19.17 & 35.28 & -1.37 \\
+@@ -2289,21 +2350,21 @@ In this section, we evaluate the computational cost of our ADRC Lagrangian metho
+ \centering
+ \caption{Normalized Computation Time for DDPG and CPPO under RacecarButton task.}
+ \begin{tabular}{lcccccc}
+-\hline
++\toprule
+ \textbf{Metric}       & \multicolumn{3}{c}{\textbf{DDPG}} & \multicolumn{3}{c}{\textbf{CPPO}} \\
+-\cline{2-4} \cline{5-7}
++\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+                       & \textbf{PID} & \textbf{Lag} & \textbf{ADRC} & \textbf{PID} & \textbf{Lag} & \textbf{ADRC} \\
+-\hline
++\midrule
+ Rollout Time          & 0.95         & 1.00         & 0.95          & 0.95         & 1.00         & 0.95         \\
+ Update Time           & 0.94         & 1.00         & 1.00          & 0.94         & 1.00         & 1.00         \\
+ Total Time       & 0.95         & 1.00         & 0.97          & 0.95         & 1.00         & 0.97         \\
+-\hline
++\bottomrule
+ \end{tabular}
+ 
+ \label{tab:normalized_times}
+ \end{table*}
+ 
+-Compared with PID, at each episode, our ADRC method introduces minimal additional computation. Specifically, ADRC calculates the reference signal $r(t)$, solves the equation defined by Eqn.\ref{eq:manifold}, and determines the optimal parameters $\omega_o$ based on Eqn.\ref{eq:lower_bound_of_omega}. These operations involve fixed and lightweight calculations that do not scale with the problem size, ensuring no additional time complexity is introduced.
++Compared with PID, at each episode, our ADRC method introduces minimal additional computation. Specifically, ADRC calculates the reference signal $r(t)$, solves the equation defined by Eqn.~\ref{eq:manifold}, and determines the optimal parameters $\omega_o$ based on Eqn.~\ref{eq:lower_bound_of_omega}. These operations involve fixed and lightweight calculations that do not scale with the problem size, ensuring no additional time complexity is introduced.
+ 
+ The results in Table~\ref{tab:normalized_times} confirm that ADRC achieves comparable computation times to the baselines. The rollout time of ADRC matches that of PID and slightly outperforms Lag, demonstrating efficiency in policy adjustments. During the update phase, ADRC incurs no additional cost compared to PID and Lag, aligning with the theoretical analysis that these computations are efficiently integrated into the training process.
  

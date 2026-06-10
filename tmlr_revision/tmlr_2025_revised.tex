@@ -517,7 +517,7 @@ Lag            & 84.35          & 30.16          & 53.38
 
 \subsection{Parameter Sensitivity Analysis}
 \label{sec:abla}
-To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r} and the control gains $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}.
+To demonstrate whether our ADRC Lagrangian methods are robust to different values of parameters, we test the parameter $c_r$ in Section~\ref{sec:tun_c_r} and the control gains $k_{ap}$ and $k_{ad}$ in Section~\ref{sec:tun_kap_kad}. All sensitivity experiments use a single random seed, in contrast to Table~\ref{table:carpush_racecargoal}, which averages five seeds; entries for the same configuration therefore differ slightly between the two.
 \subsubsection{Tuning Parameter $c_r$}
 \label{sec:tun_c_r}
 We selected five different values for $c_r$ and conducted the experiments using TRPO and PPO under the RacecarGoal benchmark. 
@@ -574,10 +574,9 @@ TRPOPID & 28.72 & 21.34 & 37.85 \\
 TRPOADRC & \textbf{36.32} & \textbf{19.03} & \textbf{12.16} \\
 \bottomrule
 \end{tabular}
-\label{tab:velocity_swimmer}
 \end{table}
 
-As shown in Table~\ref{tab:velocity_swimmer}, ADRC consistently improves constraint satisfaction over PID under both CPPO and TRPO, yielding lower average cost and violation rate; under TRPO, it also achieves a substantially higher average reward.
+As shown in Table~\ref{tab:swimmer_final_main}, ADRC consistently improves constraint satisfaction over PID under both CPPO and TRPO, yielding lower average cost and violation rate; under TRPO, it also achieves a substantially higher average reward.
 \vspace{-0.2cm}
 \section{Conclusion}
 \label{sec:conclusion}
@@ -1344,6 +1343,7 @@ By analyzing these metrics, we can comprehensively assess the effectiveness of e
 
 
 \section{More Experimental Results}
+\label{sec:More_results}
 
 \subsection{Tables and Figures Referenced in the Main Text}
 
@@ -1394,7 +1394,6 @@ As shown in Table~\ref{tab:cppo_partial}, the ADRC methods significantly reduce 
 Figure~\ref{fig:racecar-goal} shows training curves for different constraint-handling methods (ADRC, PID, and Classical Lagrangian) across four RL algorithms (TRPO, DDPG, TD3, and PPO) in the RacecarGoal environment. Results show that ADRC consistently maintains cost below the limit while achieving competitive or superior rewards compared to other methods across different RL backbones.
 
 
-\label{sec:More_results}
 \subsection{Main Results}
 \label{sec:all_exp}
 To ensure clarity and readability, we present the training curves for each environment separately, avoiding the complexity of overlaying multiple curves on a single plot. This approach allows for a more intuitive comparison of performance across different settings. For a comprehensive evaluation of our method’s effectiveness, we conducted experiments across three agents (Ant, Racecar, and Car) and four reinforcement learning tasks (Goal, Circle, Button, and Push). This setup resulted in a total of 12 experimental groups. For each group, we ran experiments with 5 different random seeds to account for variability and ensure statistical robustness. Furthermore, we benchmarked our method against four widely used reinforcement learning algorithms: TRPO, PPO, DDPG, and TD3, covering both on-policy and off-policy approaches. This rigorous experimental design provides a thorough validation of our method’s adaptability and performance across diverse scenarios.
@@ -1812,7 +1811,7 @@ The following tables present the violation rates, violation magnitudes, average 
 \caption{Performance comparison on SafetySwimmer environment. Bold marks the better value between PID and ADRC for each algorithm.}
 \begin{tabular}{lcccc}
 \toprule
-Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
+Algorithm & Vio. Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
 \midrule
 CPPOPID & 28.33 & 1.84 & 23.64 & \textbf{32.54} \\
 CPPOADRC & \textbf{6.95} & \textbf{1.56} & \textbf{18.34} & 29.07 \\
@@ -1828,7 +1827,7 @@ TRPOADRC & \textbf{11.30} & 2.44 & 20.82 & \textbf{35.66} \\
 \caption{Performance comparison on SafetyHopper environment. Bold marks the better value between PID and ADRC for each algorithm.}
 \begin{tabular}{lcccc}
 \toprule
-Algorithm & Violate Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
+Algorithm & Vio. Rate (\%) & Magnitude & Avg Cost & Avg Reward \\
 \midrule
 CPPOPID & 40.33 & 5.32 & 23.92 & \textbf{1365.60} \\
 CPPOADRC & \textbf{17.40} & \textbf{1.84} & \textbf{17.35} & 1155.59 \\
@@ -1941,6 +1940,7 @@ Together, these results confirm that ADRC improves training stability and safety
 \subsection{Parameter Sensitivity Analysis}
 
 \label{sec:ablation_study}
+All runs in this section use a single random seed.
 \subsubsection{Tuning parameter $k_{ap}$}
 To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-based Lagrangian methods, we conducted a series of ablation experiments. Specifically, we evaluated three distinct values of $k_{ap}$ ($0.01, 0.1, 1$) and compared them with existing approaches, including PID-based and classical Lagrangian methods. These experiments were carried out in two challenging environments, \textit{CarPush} and \textit{RacecarGoal}, using two reinforcement learning algorithms, \textit{CPPO} and \textit{TRPO}. The results highlight ADRC's ability to dynamically adjust the control gain, demonstrating superior adaptability and improved performance with carefully selected parameter settings.
 \label{sec:kap}
@@ -1985,7 +1985,7 @@ As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (V
     \end{itemize}
     \item For the \textbf{RacecarGoal} environment:
     \begin{itemize}
-        \item With \textbf{TRPO}, $k_{ap}=0.01$ again demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
+        \item With \textbf{TRPO}, $k_{ap}=0.01$ demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
         \item Similarly, under \textbf{CPPO}, $k_{ap}=0.01$ achieves the best performance with a violation rate of 20.43\%, the smallest magnitude (2.50), and the lowest average cost (15.42). These results further emphasize ADRC's effectiveness.
     \end{itemize}
     \item For both environments, the baseline PID and Lag methods generally exhibit higher violation rates, magnitudes, and costs. Lag in particular performs poorly, especially in the \textit{RacecarGoal} environment, where it yields the highest violation rates and costs.
@@ -2275,7 +2275,7 @@ To assess the final performance of the trained policies rather than intermediate
 \caption{Performance on Swimmer environment.}
 \begin{tabular}{lccc}
 \toprule
-Algorithm & Avg Reward & Avg Cost & Violate Rate (\%) \\
+Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
 \midrule
 CPPOPID & 30.10 & 22.44 & 28.02 \\
 CPPOADRC & 29.39 & 16.77 & 14.16 \\
@@ -2291,7 +2291,7 @@ TRPOADRC & 36.32 & 19.03 & 12.16 \\
 \caption{Performance on Hopper environment.}
 \begin{tabular}{lccc}
 \toprule
-Algorithm & Avg Reward & Avg Cost & Violate Rate (\%) \\
+Algorithm & Avg Reward & Avg Cost & Vio. Rate (\%) \\
 \midrule
 CPPOPID & 1466.47 & 48.20 & 30.00 \\
 CPPOADRC & 1520.18 & 8.20 & 24.63 \\
@@ -2312,11 +2312,11 @@ We also empirically validated the sensitivity of PID Lagrangian methods to the c
 \begin{table*}[htbp]
 \centering
 \small
-\caption{Sensitivity analysis of PID Lagrangian methods by varying the derivative gain $k_d$ on CarPush and CarButton environments (using CPPO).}
+\caption{Sensitivity analysis of PID Lagrangian methods by varying the derivative gain $k_d$ on CarPush and CarButton environments (using CPPO). Bold highlights the worst-performing configuration in each environment, illustrating the sensitivity of PID to $k_d$.}
 \resizebox{0.9\textwidth}{!}{
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
-\textbf{Environment} & \textbf{$k_d$ Value} & \textbf{Violate Rate (\%)} & \textbf{Violate Magnitude} & \textbf{Avg Cost} & \textbf{Avg Reward} \\
+\textbf{Environment} & \textbf{$k_d$ Value} & \textbf{Vio. Rate (\%)} & \textbf{Magnitude} & \textbf{Avg Cost} & \textbf{Avg Reward} \\
 \midrule
 \multirow{4}{*}{CarPush (CPPO)}
     & 1     & 50.55 & 19.17 & 35.28 & -1.37 \\
@@ -2350,21 +2350,21 @@ In this section, we evaluate the computational cost of our ADRC Lagrangian metho
 \centering
 \caption{Normalized Computation Time for DDPG and CPPO under RacecarButton task.}
 \begin{tabular}{lcccccc}
-\hline
+\toprule
 \textbf{Metric}       & \multicolumn{3}{c}{\textbf{DDPG}} & \multicolumn{3}{c}{\textbf{CPPO}} \\
-\cline{2-4} \cline{5-7}
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
                       & \textbf{PID} & \textbf{Lag} & \textbf{ADRC} & \textbf{PID} & \textbf{Lag} & \textbf{ADRC} \\
-\hline
+\midrule
 Rollout Time          & 0.95         & 1.00         & 0.95          & 0.95         & 1.00         & 0.95         \\
 Update Time           & 0.94         & 1.00         & 1.00          & 0.94         & 1.00         & 1.00         \\
 Total Time       & 0.95         & 1.00         & 0.97          & 0.95         & 1.00         & 0.97         \\
-\hline
+\bottomrule
 \end{tabular}
 
 \label{tab:normalized_times}
 \end{table*}
 
-Compared with PID, at each episode, our ADRC method introduces minimal additional computation. Specifically, ADRC calculates the reference signal $r(t)$, solves the equation defined by Eqn.\ref{eq:manifold}, and determines the optimal parameters $\omega_o$ based on Eqn.\ref{eq:lower_bound_of_omega}. These operations involve fixed and lightweight calculations that do not scale with the problem size, ensuring no additional time complexity is introduced.
+Compared with PID, at each episode, our ADRC method introduces minimal additional computation. Specifically, ADRC calculates the reference signal $r(t)$, solves the equation defined by Eqn.~\ref{eq:manifold}, and determines the optimal parameters $\omega_o$ based on Eqn.~\ref{eq:lower_bound_of_omega}. These operations involve fixed and lightweight calculations that do not scale with the problem size, ensuring no additional time complexity is introduced.
 
 The results in Table~\ref{tab:normalized_times} confirm that ADRC achieves comparable computation times to the baselines. The rollout time of ADRC matches that of PID and slightly outperforms Lag, demonstrating efficiency in policy adjustments. During the update phase, ADRC incurs no additional cost compared to PID and Lag, aligning with the theoretical analysis that these computations are efficiently integrated into the training process.
 
