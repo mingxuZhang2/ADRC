@@ -38,7 +38,7 @@ index 2e17a6f..a038d39 100644
 +  organization={PMLR}
 +}
 diff --git a/icml2025/tmlr_2025.tex b/icml2025/tmlr_2025.tex
-index a120141..539c197 100644
+index a120141..095c3d6 100644
 --- a/icml2025/tmlr_2025.tex
 +++ b/icml2025/tmlr_2025.tex
 @@ -16,6 +16,7 @@
@@ -849,7 +849,16 @@ index a120141..539c197 100644
  \label{sec:kap}
  
  \begin{table*}[htbp]
-@@ -1886,8 +1955,8 @@ To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-bas
+@@ -1879,15 +1948,15 @@ To assess the effect of the control gain $k_{ap}$ on the performance of ADRC-bas
+ \midrule
+ \multirow{5}{*}{TRPO} 
+ & $k_{ap}=1$ & \textbf{36.38} & \textbf{4.51}& \textbf{21.99} & \textbf{32.73} & \textbf{5.78 }& \textbf{22.27 }\\
+-& $k_{ap}=0.1$ & \textbf{33.08} & 5.78 & \textbf{21.22} & \textbf{29.05} & \textbf{3.44} & \textbf{18.95} \\
+-& $k_{ap}=0.01$ & \textbf{20.43} & \textbf{2.50} & \textbf{15.42} & \textbf{23.83} & \textbf{4.29} & \textbf{19.36} \\
++& $k_{ap}=0.1$ & \textbf{30.20} & \textbf{3.86} & \textbf{20.36} & \textbf{29.05} & \textbf{3.44} & \textbf{18.95} \\
++& $k_{ap}=0.01$ & \textbf{34.98} & 7.68 & 24.27 & \textbf{23.83} & \textbf{4.29} & \textbf{19.36} \\
+ & PID & 38.40 & 4.84 & 21.96 & 44.60 & 7.04 & 26.15 \\
+ & Lag & 39.88 & 5.38 & 23.31 & 87.33 & 37.36 & 61.53 \\
  \midrule
  \multirow{5}{*}{CPPO} 
  & $k_{ap}=1$ & 86.08 & 24.38 & 48.31 & \textbf{69.98} & \textbf{18.62} & \textbf{39.87} \\
@@ -860,7 +869,14 @@ index a120141..539c197 100644
  & PID & 67.28 & 12.80 & 34.67 & 79.25 & 23.88 & 46.44 \\
  & Lag & 46.43 & 6.67 & 25.90 & 84.35 & 30.16 & 53.38 \\
  \bottomrule
-@@ -1907,7 +1976,7 @@ As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (V
+@@ -1901,13 +1970,13 @@ As shown in Table~\ref{tab:kap_results}, we report the \textbf{Violation Rate (V
+ \begin{itemize}
+     \item For the \textbf{CarPush} environment:
+     \begin{itemize}
+-        \item Under \textbf{TRPO}, the configuration $k_{ap}=0.01$ achieves the lowest violation rate (20.43\%) and magnitude (2.50), alongside a significantly reduced average cost (15.42), outperforming both PID and Lag.
++        \item Under \textbf{TRPO}, the configuration $k_{ap}=0.1$ achieves the lowest violation rate (30.20\%) and magnitude (3.86), alongside a reduced average cost (20.36), outperforming both PID and Lag.
+         \item For \textbf{CPPO}, $k_{ap}=0.1$ shows remarkable results, with a violation rate of 16.25\%, the smallest magnitude (4.05), and the lowest average cost (13.46). This highlights the adaptability of ADRC at this gain level.
+     \end{itemize}
      \item For the \textbf{RacecarGoal} environment:
      \begin{itemize}
          \item With \textbf{TRPO}, $k_{ap}=0.01$ again demonstrates the best performance, achieving a violation rate of 23.83\%, a moderate magnitude (4.29), and a reduced average cost (19.36). This represents a clear improvement over both PID and Lag methods.
