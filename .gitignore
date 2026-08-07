@@ -1,0 +1,38 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+__MACOSX/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+.installed.cfg
+
+# C extensions
+*.so
+
+# macOS
+.DS_Store
+
+# Logs & experiments
+log/
+logs/
+wandb/
+runs/
+
+# Data & checkpoints
+data/
+*.ckpt
+*.pt
+*.pth
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+
+# Jupyter
+.ipynb_checkpoints/

@@ -1,0 +1,62 @@
+# Package ######################################################################
+
+[build-system]
+requires = ["setuptools >= 60.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omnisafe"
+description = "ADRC-Lagrangian: safe reinforcement learning with Active Disturbance Rejection Control (official code for the TMLR paper)."
+readme = "README.md"
+requires-python = ">= 3.8"
+authors = [{ name = "Mingxu Zhang" }]
+license = { text = "Apache License, Version 2.0" }
+keywords = [
+    "Safe Reinforcement Learning",
+    "Reinforcement Learning",
+    "Active Disturbance Rejection Control",
+    "ADRC",
+    "Lagrangian",
+    "PyTorch",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "safety-gymnasium >= 0.2.0",
+    "torch >= 1.10.0",
+    "numpy >= 1.20.0",
+    "tensorboard >= 2.8.0",
+    "wandb >= 0.13.0",
+    "pyyaml >= 6.0",
+    "moviepy >= 1.0.0",
+    "typing-extensions >= 4.0.0",
+    "typer[all] >= 0.7.0",
+    "seaborn >= 0.12.2",
+    "pandas == 2.0.3",
+    "matplotlib >= 3.7.1",
+    "gdown >= 4.6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/mingxuZhang2/ADRC"
+Repository = "https://github.com/mingxuZhang2/ADRC"
+Paper = "https://openreview.net/forum?id=3IbuT8uzYS"
+
+[project.scripts]
+omnisafe = "omnisafe.utils.command_app:app"
+
+[tool.setuptools.packages.find]
+include = ["omnisafe*"]
+
+[tool.setuptools.package-data]
+omnisafe = ["configs/**/*.yaml"]
