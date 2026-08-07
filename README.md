@@ -14,11 +14,6 @@ Official implementation of the paper **"Enhance the Safety in Reinforcement Lear
 
 </div>
 
-<p align="center">
-  <img src="figures/CPPO_ADRC_ESO_Value_reward.png" alt="CarGoal training curves: ADRC-ESO Lagrangian vs. PID-Lagrange and classical Lagrangian" width="560">
-</p>
-<p align="center"><i>Training curves on SafetyCarGoal1-v0: CPPO with ADRC-Lagrange (ADRC-ESO) vs. PID-Lagrange and classical Lagrangian.</i></p>
-
 ---
 
 ## 🔍 Overview
